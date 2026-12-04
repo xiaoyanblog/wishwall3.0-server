@@ -42,11 +42,14 @@
 │   ├── wishes.js               # 前台留言 API
 │   ├── admin-wishes.js         # 后台留言管理 API
 │   ├── security-settings.js    # 安全设置 API
-│   └── notification-settings.js # 通知设置和通知收件箱 API
+│   ├── notification-settings.js # 通知设置和通知收件箱 API
+│   └── backup.js               # 数据导出/导入 API（迁移用）
 ├── lib/
 │   └── localdb.js              # 本地 SQLite 数据层（替代原 Supabase 数据访问）
 ├── database/
 │   └── schema.sql              # SQLite 表结构（参考用，程序首次启动自动建表）
+├── scripts/
+│   └── backup.sh               # 数据库每日自动备份脚本
 └── data/                       # 运行时生成，不在仓库里
     └── wishwall.db             # 数据库文件，全部数据都在这里
 ```
@@ -288,15 +291,55 @@ sudo certbot --nginx -d hi.example.com --non-interactive --agree-tos \
 - `notification_logs` — 通知发送日志
 - `wish_submission_logs` — 提交日志（用于每日次数限制）
 
-**备份**：全部数据就一个文件，复制走就是备份。停一下服务再复制最稳妥：
+**备份**：全部数据就一个文件，复制走就是备份。仓库里带了自动备份脚本 `scripts/backup.sh`，配合 systemd 定时器可以每天自动备份一份、保留最近 14 份：
 
 ```bash
-sudo systemctl stop wishwall
-cp /opt/wishwall/data/wishwall.db ~/wishwall-backup-$(date +%F).db
-sudo systemctl start wishwall
+# 安装每日自动备份（每天凌晨 3:30 执行）
+sudo tee /etc/systemd/system/wishwall-backup.service > /dev/null <<'EOF'
+[Unit]
+Description=Wish Wall daily database backup
+[Service]
+Type=oneshot
+User=xiaowen
+ExecStart=/bin/sh /opt/wishwall/scripts/backup.sh
+EOF
+
+sudo tee /etc/systemd/system/wishwall-backup.timer > /dev/null <<'EOF'
+[Unit]
+Description=Run Wish Wall backup daily
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now wishwall-backup.timer
 ```
 
+备份文件在 `/opt/wishwall/backups/` 下（`wishwall-2026-01-01.db` 这样的日期命名）。`User=` 同样改成你的服务器用户名。想手动备份一次：`sh /opt/wishwall/scripts/backup.sh`。
+
 **清空重来**：停服务 → 删掉 `data/wishwall.db`（连同 `-wal`、`-shm` 两个同名后缀文件）→ 启服务，会自动生成一个全新的空数据库。**此操作会清空全部留言，先备份。**
+
+## 数据迁移（换服务器）
+
+数据迁移有两种方式，任选其一：
+
+### 方式一：后台导出 / 导入（推荐，不用碰服务器文件）
+
+1. 在**旧服务器**的后台打开「数据迁移」页，点「导出备份文件」，会下载一个 JSON 文件，里面包含全部留言、安全设置、通知设置和通知日志（包含验证码 secret、SMTP 密码等敏感配置，注意保管，不要公开传播）。
+2. 在**新服务器**上按「部署教程」把程序装好、能打开后台。
+3. 在新后台的「数据迁移」页选择刚才的 JSON 文件，点「导入并覆盖」。导入会替换新服务器上的现有数据，完成后刷新页面即可。
+4. 注意：后台口令不在备份里，登录新后台用的是**新服务器 `.env` 里设置的 `ADMIN_TOKEN`**。
+
+### 方式二：直接拷贝数据库文件（整机迁移时更省事）
+
+1. 旧服务器上停服务：`sudo systemctl stop wishwall`
+2. 把 `/opt/wishwall/data/wishwall.db` 拷到新服务器（scp、U盘、网盘都可以），放到新服务器的 `/opt/wishwall/data/` 下，并确认文件所有者是运行服务的用户：`sudo chown 用户名 /opt/wishwall/data/wishwall.db`
+3. 新服务器上启服务：`sudo systemctl start wishwall`，打开网站检查留言是否都在。
+
+> 两种方式效果一样。方式一适合只搬数据、或想顺便留一份人类可读的备份；方式二适合整台服务器退役替换。迁移完成后，建议在新服务器上先发一条测试留言、再进后台看一遍设置，确认无误后再把域名解析切过去（或先切解析再迁移，二选一即可，别两边同时对外服务太久，会产生两份数据）。
 
 ## 日常维护
 
@@ -421,6 +464,9 @@ PATCH  /api/security-settings
 GET    /api/notification-settings
 PATCH  /api/notification-settings
 POST   /api/notification-settings
+
+GET    /api/backup                  （导出全量 JSON 备份，需管理员口令）
+POST   /api/backup                  （导入备份并覆盖现有数据，需管理员口令）
 ```
 
 后台 API 需要请求头：

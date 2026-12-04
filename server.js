@@ -46,7 +46,8 @@ const API_ROUTES = {
   "/api/wishes": require("./api/wishes"),
   "/api/admin-wishes": require("./api/admin-wishes"),
   "/api/security-settings": require("./api/security-settings"),
-  "/api/notification-settings": require("./api/notification-settings")
+  "/api/notification-settings": require("./api/notification-settings"),
+  "/api/backup": require("./api/backup")
 };
 
 // Files that must never be served over HTTP.

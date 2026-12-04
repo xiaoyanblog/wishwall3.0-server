@@ -44,6 +44,7 @@ sudo systemctl restart wishwall
 - 在安全管理里设置每个 IP 每日最多留言次数。
 - 在安全管理里配置验证码 Site Key、Secret Key 和验证 API。
 - 在通知管理里配置新留言邮件通知（Brevo API 或传统 SMTP），并查看发送日志。
+- 在数据迁移里把全部数据导出为 JSON 备份文件，或导入备份恢复数据（换服务器时用，导入会覆盖现有数据）。
 
 ## 安全提醒
 

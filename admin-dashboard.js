@@ -28,6 +28,10 @@
     notificationPanel: {
       title: "通知管理",
       desc: "配置新留言邮件通知，查看每次通知是否已经送达。"
+    },
+    dataPanel: {
+      title: "数据迁移",
+      desc: "导出一份 JSON 备份，换服务器时在新后台导入即可搬走全部数据。"
     }
   };
 
@@ -46,6 +50,7 @@
     bindToolbar();
     bindSecurityForm();
     bindNotificationForm();
+    bindDataPanel();
     loadWishes();
     loadSecuritySettings();
     loadNotificationSettings();
@@ -470,6 +475,76 @@
 
       return matchedKeyword && matchedStatus;
     });
+  }
+
+  function bindDataPanel() {
+    const exportBtn = document.getElementById("exportDataBtn");
+    const importBtn = document.getElementById("importDataBtn");
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", exportData);
+    }
+    if (importBtn) {
+      importBtn.addEventListener("click", importData);
+    }
+  }
+
+  async function exportData() {
+    const resultEl = document.getElementById("dataResult");
+    try {
+      const data = await requestJson("/api/backup");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `wishwall-backup-${stamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      const count = data.tables && Array.isArray(data.tables.wishes) ? data.tables.wishes.length : 0;
+      resultEl.textContent = `已导出备份：共 ${count} 条留言。把这个文件保存好，换服务器时用它导入。`;
+      toast("备份已导出");
+    } catch (error) {
+      console.error(error);
+      resultEl.textContent = error.message || "导出失败";
+      toast(error.message || "导出失败");
+    }
+  }
+
+  async function importData() {
+    const resultEl = document.getElementById("dataResult");
+    const input = document.getElementById("importFileInput");
+    const file = input && input.files && input.files[0];
+
+    if (!file) {
+      resultEl.textContent = "先选择一个之前导出的备份 JSON 文件。";
+      return;
+    }
+
+    if (!window.confirm("导入会覆盖当前全部留言和设置，确定继续吗？")) {
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const payload = JSON.parse(text);
+      const data = await requestJson("/api/backup", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const count = data.imported ? data.imported.wishes : 0;
+      resultEl.textContent = `导入完成：共恢复 ${count} 条留言。正在刷新数据…`;
+      toast("导入完成");
+      await loadWishes();
+      await loadSecuritySettings();
+      await loadNotificationSettings();
+    } catch (error) {
+      console.error(error);
+      resultEl.textContent = error.message || "导入失败，请确认文件是 Wish Wall 的备份";
+      toast(error.message || "导入失败");
+    }
   }
 
   async function requestJson(url, options = {}) {

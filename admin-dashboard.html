@@ -18,6 +18,7 @@
         <button class="sidebar-menu-btn active" type="button" data-panel="wishesPanel">留言管理</button>
         <button class="sidebar-menu-btn" type="button" data-panel="securityPanel">安全管理</button>
         <button class="sidebar-menu-btn" type="button" data-panel="notificationPanel">通知管理</button>
+        <button class="sidebar-menu-btn" type="button" data-panel="dataPanel">数据迁移</button>
       </nav>
       <div class="sidebar-actions">
         <a class="home-link" href="./index.html">返回标签墙</a>
@@ -260,6 +261,31 @@
             <p>保存配置后发送一封测试邮件，或者等下一条新留言到来。</p>
           </div>
         </section>
+      </section>
+
+      <section class="admin-panel security-panel" id="dataPanel">
+        <article class="setting-card">
+          <h2>导出备份</h2>
+          <p>把全部留言、安全设置、通知设置和通知日志导出为一个 JSON 文件。换服务器时，在新服务器的后台用这个文件导入即可，口令仍是新服务器自己的 <code>ADMIN_TOKEN</code>。</p>
+          <div class="security-actions">
+            <button id="exportDataBtn" type="button">导出备份文件</button>
+          </div>
+        </article>
+
+        <article class="setting-card">
+          <h2>导入恢复</h2>
+          <p>选择之前导出的备份文件导入。<strong>导入会覆盖当前全部数据</strong>（留言和设置都会被备份里的内容替换），导入后请刷新页面确认。</p>
+          <div class="security-actions">
+            <input id="importFileInput" type="file" accept="application/json,.json">
+            <button class="quiet-btn" id="importDataBtn" type="button">导入并覆盖</button>
+          </div>
+          <p id="dataResult" aria-live="polite"></p>
+        </article>
+
+        <article class="setting-card">
+          <h2>另一种方式：直接拷贝数据库文件</h2>
+          <p>也可以停服务后把服务器上的 <code>data/wishwall.db</code> 文件拷到新服务器相同位置，效果一样。适合整机迁移；只想搬数据时用上面的导出/导入更方便。</p>
+        </article>
       </section>
     </div>
   </main>
