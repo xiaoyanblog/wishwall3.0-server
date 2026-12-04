@@ -70,6 +70,17 @@ CREATE TABLE IF NOT EXISTS notification_logs (
 );
 CREATE INDEX IF NOT EXISTS notification_logs_created_at_idx ON notification_logs (created_at DESC);
 
+CREATE TABLE IF NOT EXISTS backup_settings (
+  id INTEGER PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  recipient_email TEXT NOT NULL DEFAULT '',
+  frequency TEXT NOT NULL DEFAULT 'daily',
+  last_sent_at TEXT NOT NULL DEFAULT '',
+  last_signature TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO backup_settings (id) VALUES (1);
+
 CREATE TABLE IF NOT EXISTS wish_submission_logs (
   id TEXT PRIMARY KEY,
   ip_address TEXT NOT NULL,

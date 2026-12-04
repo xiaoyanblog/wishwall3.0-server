@@ -283,6 +283,38 @@
         </article>
 
         <article class="setting-card">
+          <div>
+            <h2>自动邮件备份</h2>
+            <p>开启后，系统会按你选的频率，自动把备份 JSON 文件作为附件，通过「通知管理」里配置的 Brevo 发到备份邮箱。发信结果会记录在通知收件箱里。注意：先在「通知管理」填好 Brevo API Key 和发件邮箱，这里才能发出去。</p>
+          </div>
+          <div class="setting-fields wide">
+            <label class="switch-control">
+              <input id="backupEmailEnabled" type="checkbox">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-text">启用自动邮件备份</span>
+            </label>
+            <label>
+              备份收件邮箱
+              <input id="backupRecipientEmail" type="email" placeholder="留空则用通知管理的收件邮箱">
+            </label>
+            <label>
+              发送频率
+              <select id="backupFrequency">
+                <option value="daily">每天（凌晨自动发送）</option>
+                <option value="weekly">每周（周一发送）</option>
+                <option value="onchange">有新变动时（留言或设置变化后约 5 分钟）</option>
+              </select>
+            </label>
+          </div>
+          <p id="backupLastSent">上次发送：暂无记录</p>
+          <div class="security-actions">
+            <button id="saveBackupSettingsBtn" type="button">保存备份设置</button>
+            <button class="quiet-btn" id="sendBackupNowBtn" type="button">立即发送一次</button>
+          </div>
+          <p id="backupResult" aria-live="polite"></p>
+        </article>
+
+        <article class="setting-card">
           <h2>另一种方式：直接拷贝数据库文件</h2>
           <p>也可以停服务后把服务器上的 <code>data/wishwall.db</code> 文件拷到新服务器相同位置，效果一样。适合整机迁移；只想搬数据时用上面的导出/导入更方便。</p>
         </article>

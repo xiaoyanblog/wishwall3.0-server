@@ -47,7 +47,8 @@ const API_ROUTES = {
   "/api/admin-wishes": require("./api/admin-wishes"),
   "/api/security-settings": require("./api/security-settings"),
   "/api/notification-settings": require("./api/notification-settings"),
-  "/api/backup": require("./api/backup")
+  "/api/backup": require("./api/backup"),
+  "/api/backup-settings": require("./api/backup-settings")
 };
 
 // Files that must never be served over HTTP.
@@ -131,4 +132,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`Wish Wall listening on http://${HOST}:${PORT}`);
+  require("./lib/backup-mailer").startBackupMailer();
 });

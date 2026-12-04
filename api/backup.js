@@ -61,24 +61,8 @@ module.exports = async function handler(req, res) {
 
 async function exportData(res) {
   try {
-    const [wishes, security, notification, logs] = await Promise.all([
-      dbRequest(`/rest/v1/wishes?select=${WISH_COLUMNS}&order=created_at.asc&limit=100000`),
-      dbRequest(`/rest/v1/security_settings?id=eq.1&select=${SECURITY_COLUMNS}&limit=1`),
-      dbRequest(`/rest/v1/notification_settings?id=eq.1&select=${NOTIFICATION_COLUMNS}&limit=1`),
-      dbRequest(`/rest/v1/notification_logs?select=${LOG_COLUMNS}&order=created_at.asc&limit=100000`)
-    ]);
-
-    return res.status(200).json({
-      app: "wishwall",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      tables: {
-        wishes: wishes || [],
-        security_settings: (security && security[0]) || null,
-        notification_settings: (notification && notification[0]) || null,
-        notification_logs: logs || []
-      }
-    });
+    const { buildBackup } = require("../lib/exporter");
+    return res.status(200).json(await buildBackup());
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "导出失败" });

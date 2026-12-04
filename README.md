@@ -283,13 +283,14 @@ sudo certbot --nginx -d hi.example.com --non-interactive --agree-tos \
 
 数据全部存放在服务器本地的 SQLite 文件 `data/wishwall.db` 中（路径可用环境变量 `WISHWALL_DB` 修改）。**不需要执行任何 SQL 脚本**：服务首次启动时会自动建表。`database/schema.sql` 只是同一份表结构的 SQLite 版本，供查看参考。
 
-共 5 张表：
+共 6 张表：
 
 - `wishes` — 留言
 - `security_settings` — 安全设置（单行，id=1）
 - `notification_settings` — 通知设置（单行，id=1）
 - `notification_logs` — 通知发送日志
 - `wish_submission_logs` — 提交日志（用于每日次数限制）
+- `backup_settings` — 自动邮件备份设置（单行，id=1）
 
 **备份**：全部数据就一个文件，复制走就是备份。仓库里带了自动备份脚本 `scripts/backup.sh`，配合 systemd 定时器可以每天自动备份一份、保留最近 14 份：
 
@@ -340,6 +341,21 @@ sudo systemctl enable --now wishwall-backup.timer
 3. 新服务器上启服务：`sudo systemctl start wishwall`，打开网站检查留言是否都在。
 
 > 两种方式效果一样。方式一适合只搬数据、或想顺便留一份人类可读的备份；方式二适合整台服务器退役替换。迁移完成后，建议在新服务器上先发一条测试留言、再进后台看一遍设置，确认无误后再把域名解析切过去（或先切解析再迁移，二选一即可，别两边同时对外服务太久，会产生两份数据）。
+
+### 自动邮件备份（让备份自己飞到邮箱里）
+
+后台「数据迁移」页里有「自动邮件备份」，开启后系统会自动把备份 JSON 作为附件发到你的邮箱，换服务器时从邮箱里下载附件导入即可，连服务器都不用登：
+
+1. 先在后台「通知管理」里配好 Brevo：发件邮箱、发件人名称、Brevo API Key（自动备份借用这套发信配置）。
+2. 在「数据迁移」页打开「启用自动邮件备份」，填备份收件邮箱（留空则用通知管理的收件邮箱）。
+3. 选择频率：
+   - **每天**：每天凌晨 3:40（服务器时间）后自动发送一次；
+   - **每周**：每周一发送一次；
+   - **有新变动时**：留言或设置发生变化、并稳定 5 分钟后发送（连续发多条留言只会合并成一封，不会刷屏）。
+4. 点「保存备份设置」生效。也可以点「立即发送一次」先验证邮箱能不能收到。
+5. 每次发送的结果（成功/失败）都会记在「通知管理」的收件箱里，发失败了去那里看原因。
+
+> 备份文件包含验证码 secret、SMTP 密码等敏感配置，收到备份邮件的邮箱要妥善保管，不要转发给他人。
 
 ## 日常维护
 
@@ -467,6 +483,9 @@ POST   /api/notification-settings
 
 GET    /api/backup                  （导出全量 JSON 备份，需管理员口令）
 POST   /api/backup                  （导入备份并覆盖现有数据，需管理员口令）
+GET    /api/backup-settings         （读取自动邮件备份设置，需管理员口令）
+PATCH  /api/backup-settings         （保存自动邮件备份设置，需管理员口令）
+POST   /api/backup-settings         （{"action":"send-now"} 立即发送一次备份邮件）
 ```
 
 后台 API 需要请求头：

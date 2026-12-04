@@ -480,12 +480,78 @@
   function bindDataPanel() {
     const exportBtn = document.getElementById("exportDataBtn");
     const importBtn = document.getElementById("importDataBtn");
+    const saveBackupBtn = document.getElementById("saveBackupSettingsBtn");
+    const sendNowBtn = document.getElementById("sendBackupNowBtn");
 
     if (exportBtn) {
       exportBtn.addEventListener("click", exportData);
     }
     if (importBtn) {
       importBtn.addEventListener("click", importData);
+    }
+    if (saveBackupBtn) {
+      saveBackupBtn.addEventListener("click", saveBackupSettings);
+    }
+    if (sendNowBtn) {
+      sendNowBtn.addEventListener("click", sendBackupNow);
+    }
+    loadBackupSettings();
+  }
+
+  async function loadBackupSettings() {
+    try {
+      const data = await requestJson("/api/backup-settings");
+      const settings = data.settings || {};
+      document.getElementById("backupEmailEnabled").checked = Boolean(settings.enabled);
+      document.getElementById("backupRecipientEmail").value = settings.recipientEmail || "";
+      document.getElementById("backupFrequency").value = settings.frequency || "daily";
+      document.getElementById("backupLastSent").textContent = settings.lastSentAt
+        ? `上次发送：${new Date(settings.lastSentAt).toLocaleString()}`
+        : "上次发送：暂无记录";
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function saveBackupSettings() {
+    const resultEl = document.getElementById("backupResult");
+    try {
+      const data = await requestJson("/api/backup-settings", {
+        method: "PATCH",
+        body: JSON.stringify({
+          enabled: document.getElementById("backupEmailEnabled").checked,
+          recipientEmail: document.getElementById("backupRecipientEmail").value,
+          frequency: document.getElementById("backupFrequency").value
+        })
+      });
+      resultEl.textContent = data.settings && data.settings.enabled
+        ? "已保存，自动邮件备份已开启。"
+        : "已保存，自动邮件备份处于关闭状态。";
+      toast("备份设置已保存");
+      loadBackupSettings();
+    } catch (error) {
+      console.error(error);
+      resultEl.textContent = error.message || "保存失败";
+      toast(error.message || "保存失败");
+    }
+  }
+
+  async function sendBackupNow() {
+    const resultEl = document.getElementById("backupResult");
+    resultEl.textContent = "正在发送备份邮件…";
+    try {
+      const data = await requestJson("/api/backup-settings", {
+        method: "POST",
+        body: JSON.stringify({ action: "send-now" })
+      });
+      resultEl.textContent = `已发送到 ${data.recipient || "备份邮箱"}，去邮箱里确认附件。`;
+      toast("备份邮件已发送");
+      loadBackupSettings();
+      loadNotificationSettings();
+    } catch (error) {
+      console.error(error);
+      resultEl.textContent = error.message || "发送失败";
+      toast(error.message || "发送失败");
     }
   }
 
