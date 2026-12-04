@@ -417,14 +417,44 @@
 
   function initImageInput() {
     const toggle = document.getElementById("wishImageToggle");
+    const imageField = document.getElementById("wishImageField");
     const imageInput = document.getElementById("wishImageUrl");
+    const helpBtn = document.getElementById("wishImageHelpBtn");
+    const helpPanel = document.getElementById("wishImageHelp");
 
     toggle.addEventListener("change", () => {
-      imageInput.hidden = !toggle.checked;
+      imageField.hidden = !toggle.checked;
       if (toggle.checked) {
         imageInput.focus();
       } else {
         imageInput.value = "";
+        helpPanel.hidden = true;
+        helpBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    helpBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willShow = helpPanel.hidden;
+      helpPanel.hidden = !willShow;
+      helpBtn.setAttribute("aria-expanded", String(willShow));
+    });
+
+    helpPanel.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!helpPanel.hidden && !imageField.contains(event.target)) {
+        helpPanel.hidden = true;
+        helpBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !helpPanel.hidden) {
+        helpPanel.hidden = true;
+        helpBtn.setAttribute("aria-expanded", "false");
       }
     });
   }
@@ -535,7 +565,8 @@
       contentInput.value = "";
       imageToggle.checked = false;
       imageInput.value = "";
-      imageInput.hidden = true;
+      document.getElementById("wishImageField").hidden = true;
+      document.getElementById("wishImageHelp").hidden = true;
       updateCharCounter();
       hideCaptchaDialog();
       toast("发布成功");

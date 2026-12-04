@@ -515,6 +515,93 @@ button {
   display: none;
 }
 
+.wish-image-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 190px;
+}
+
+.wish-image-field[hidden] {
+  display: none;
+}
+
+.wish-image-field .wish-input-image {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.wish-image-help-btn {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(42, 170, 188, 0.45);
+  background: #fff;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wish-image-help-btn:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.wish-image-help {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(330px, 88vw);
+  background: #fff;
+  border: 1px solid rgba(42, 170, 188, 0.25);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(23, 66, 77, 0.18);
+  padding: 14px 16px;
+  z-index: 80;
+  text-align: left;
+  cursor: default;
+}
+
+.wish-image-help[hidden] {
+  display: none;
+}
+
+.wish-image-help-title {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+
+.wish-image-help-text {
+  display: block;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+
+.wish-image-help-link {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.wish-image-help-link:hover {
+  text-decoration: underline;
+}
+
 .wish-image-toggle {
   display: inline-flex;
   align-items: center;

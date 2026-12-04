@@ -50,7 +50,17 @@
       <span aria-hidden="true">√</span>
       添加照片
     </label>
-    <input type="url" class="wish-input-image" id="wishImageUrl" placeholder="图片 URL / 图床地址" maxlength="500" hidden>
+    <span class="wish-image-field" id="wishImageField" hidden>
+      <input type="url" class="wish-input-image" id="wishImageUrl" placeholder="图片 URL / 图床地址" maxlength="500">
+      <button type="button" class="wish-image-help-btn" id="wishImageHelpBtn" aria-label="什么是图床地址" aria-expanded="false">?</button>
+      <span class="wish-image-help" id="wishImageHelp" hidden>
+        <strong class="wish-image-help-title">什么是图床地址？</strong>
+        <span class="wish-image-help-text">图床就是专门存放图片的网站。把照片上传到图床，它会给你一个图片链接，把链接粘贴到左边输入框里，你的照片就会显示在这条留言上。</span>
+        <span class="wish-image-help-text">步骤：① 打开图床网站 → ② 上传照片 → ③ 复制它给的图片链接 → ④ 回来粘贴。</span>
+        <span class="wish-image-help-text">小提示：尽量选口碑好、稳定的大图床，图片能保存得更久；不知名的小图床可能关站或删图，照片就会失效、显示不出来。</span>
+        <a class="wish-image-help-link" href="https://www.bing.com/search?q=%E5%85%8D%E8%B4%B9%E5%9B%BE%E5%BA%8A" target="_blank" rel="noopener noreferrer">去必应搜索一个图床 →</a>
+      </span>
+    </span>
     <div class="wish-colors" id="wishColorPicker" aria-label="颜色">
       <button class="wish-color-dot active" type="button" data-color="green" style="background:#c8e6c9" aria-label="绿色"></button>
       <button class="wish-color-dot" type="button" data-color="yellow" style="background:#fff9c4" aria-label="黄色"></button>
