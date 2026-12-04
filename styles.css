@@ -372,6 +372,25 @@ button {
 }
 
 .wish-card.image-error .wish-card-image-frame {
+  display: grid;
+  height: 110px;
+  aspect-ratio: auto;
+  cursor: pointer;
+}
+
+.wish-card-image-error-text {
+  display: none;
+  font-size: 13px;
+  color: #b3543f;
+  text-align: center;
+  padding: 0 10px;
+}
+
+.wish-card.image-error .wish-card-image-error-text {
+  display: block;
+}
+
+.wish-card.image-error .wish-card-done-img {
   display: none;
 }
 

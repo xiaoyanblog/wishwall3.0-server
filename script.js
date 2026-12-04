@@ -125,6 +125,19 @@
         image.referrerPolicy = "no-referrer";
         card.classList.add("has-image", "image-loading");
         cardsWithImages.push(card);
+
+        const frame = card.querySelector(".wish-card-image-frame");
+        frame.title = "图片加载失败时点击重试";
+        frame.addEventListener("click", () => {
+          if (!card.classList.contains("image-error")) {
+            return;
+          }
+          card.classList.remove("image-error");
+          card.classList.add("image-loading");
+          delete image.dataset.loadingStarted;
+          image.removeAttribute("src");
+          loadCardImage(card);
+        });
       }
 
       placeCard(card, wish, index);
