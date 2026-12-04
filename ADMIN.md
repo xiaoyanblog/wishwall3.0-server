@@ -1,4 +1,4 @@
-# 标签墙 2.0 后台管理说明
+# 标签墙 3.0 后台管理说明（服务器自托管版）
 
 后台入口：
 
@@ -16,20 +16,19 @@
 
 ## 部署前配置
 
-在 Vercel 项目的环境变量里新增：
+后台口令写在服务器上的 `/opt/wishwall/.env` 文件里（部署步骤见 README 的「部署教程」）：
 
 ```text
 ADMIN_TOKEN=你自己的管理口令
 ```
 
-同时保留原来的 Supabase 环境变量：
+改完口令后重启服务生效：
 
-```text
-SUPABASE_URL=你的 Supabase Project URL
-SUPABASE_SERVICE_ROLE_KEY=你的 service role key / secret key
+```bash
+sudo systemctl restart wishwall
 ```
 
-保存环境变量后，需要重新部署一次 Vercel。
+本版本数据存放在服务器本地 SQLite 文件 `data/wishwall.db`，不需要任何云数据库的环境变量。
 
 ## 后台能做什么
 
@@ -44,15 +43,19 @@ SUPABASE_SERVICE_ROLE_KEY=你的 service role key / secret key
 - 在安全管理里开启明文 IP 记录，并在留言详情里查看 IP。
 - 在安全管理里设置每个 IP 每日最多留言次数。
 - 在安全管理里配置验证码 Site Key、Secret Key 和验证 API。
+- 在通知管理里配置新留言邮件通知（Brevo API 或传统 SMTP），并查看发送日志。
 
 ## 安全提醒
 
-- 不要把 `ADMIN_TOKEN` 写进前端源码。
-- 不要使用 Supabase 的 `service_role key` 作为后台口令。
+- 不要把 `ADMIN_TOKEN` 写进前端源码，也不要提交到 git（`.env` 已被 `.gitignore` 忽略，权限保持 600）。
 - 后台登录口令只保存在当前浏览器标签页会话里，关闭标签页后需要重新登录。
-- 后台口令建议使用 20 位以上随机字符串，混合大小写字母、数字和符号。
-- 更新到带安全管理的版本后，需要在 Supabase SQL Editor 重新执行最新 `database/schema.sql`。
-- 如果怀疑口令泄露，直接在 Vercel 修改 `ADMIN_TOKEN` 并重新部署。
-## Database reset note
+- 后台口令建议使用 20 位以上随机字符串，例如用 `openssl rand -hex 16` 生成。
+- 后台登录有失败次数限流，连续输错会暂时被拒绝。
+- 如果怀疑口令泄露，直接修改服务器上 `.env` 里的 `ADMIN_TOKEN` 并重启服务，旧口令立即失效。
 
-`database/schema.sql` is now a fresh Wish Wall 2.0 reset script. Running the whole file in Supabase SQL Editor will drop and recreate the `wishes`, `security_settings`, and `wish_submission_logs` tables, so old wishes and previous security settings will be deleted.
+## 数据库说明
+
+全部数据（留言、安全设置、通知设置、日志）都在服务器本地的 `data/wishwall.db` 一个文件里，首次启动自动建表，不需要执行任何 SQL。
+
+- 备份：停服务后复制这个文件即可（见 README「数据库说明」）。
+- 清空重来：停服务 → 删除 `data/wishwall.db` 及同名 `-wal`、`-shm` 文件 → 启服务，会生成全新的空数据库，**全部留言和设置都会清空，先备份**。

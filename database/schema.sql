@@ -1,137 +1,78 @@
--- Wish Wall 2.0 fresh database schema
--- This script resets the related tables. Existing wish/security/log data will be deleted.
+-- Wish Wall 3.0 (self-hosted) — SQLite schema, for reference only.
+-- You do NOT need to run this file: lib/localdb.js creates these tables
+-- automatically on first start in data/wishwall.db.
 
-create extension if not exists pgcrypto;
-
-drop table if exists public.wish_submission_logs cascade;
-drop table if exists public.notification_logs cascade;
-drop table if exists public.notification_settings cascade;
-drop table if exists public.security_settings cascade;
-drop table if exists public.wishes cascade;
-
-create table public.wishes (
-  id uuid primary key default gen_random_uuid(),
-  content text not null check (char_length(content) between 1 and 200),
-  nickname text not null default '匿名' check (char_length(nickname) between 1 and 20),
-  type text not null default 'love' check (type in ('love', 'wish', 'feedback')),
-  color text not null default 'green' check (color in ('green', 'yellow', 'purple', 'pink', 'blue', 'orange')),
-  status text not null default '' check (status in ('', 'doing', 'done')),
-  done_note text not null default '' check (char_length(done_note) <= 300),
-  done_image text not null default '' check (char_length(done_image) <= 500),
-  ai_reply text not null default '' check (char_length(ai_reply) <= 500),
-  position_left double precision,
-  position_top double precision,
-  position_rotate double precision,
-  z_index integer not null default 200,
-  approved boolean not null default true,
-  ip_address text not null default '' check (char_length(ip_address) <= 64),
-  ip_recorded boolean not null default false,
-  created_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS wishes (
+  id TEXT PRIMARY KEY,
+  content TEXT NOT NULL,
+  nickname TEXT NOT NULL DEFAULT '匿名',
+  type TEXT NOT NULL DEFAULT 'love',
+  color TEXT NOT NULL DEFAULT 'green',
+  status TEXT NOT NULL DEFAULT '',
+  done_note TEXT NOT NULL DEFAULT '',
+  done_image TEXT NOT NULL DEFAULT '',
+  ai_reply TEXT NOT NULL DEFAULT '',
+  position_left REAL,
+  position_top REAL,
+  position_rotate REAL,
+  z_index INTEGER NOT NULL DEFAULT 200,
+  approved INTEGER NOT NULL DEFAULT 1,
+  ip_address TEXT NOT NULL DEFAULT '',
+  ip_recorded INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS wishes_approved_created_at_idx ON wishes (approved, created_at DESC);
+CREATE INDEX IF NOT EXISTS wishes_created_at_idx ON wishes (created_at DESC);
 
-create index wishes_approved_created_at_idx
-  on public.wishes (approved, created_at desc);
-
-create index wishes_created_at_idx
-  on public.wishes (created_at desc);
-
-alter table public.wishes enable row level security;
-
-create policy "Service role only"
-  on public.wishes
-  for all
-  using (false)
-  with check (false);
-
-create table public.security_settings (
-  id integer primary key default 1 check (id = 1),
-  record_ip boolean not null default false,
-  daily_limit_enabled boolean not null default false,
-  daily_limit_count integer not null default 5 check (daily_limit_count between 1 and 1000),
-  captcha_enabled boolean not null default false,
-  admin_captcha_enabled boolean not null default false,
-  captcha_site_key text not null default '' check (char_length(captcha_site_key) <= 300),
-  captcha_secret text not null default '' check (char_length(captcha_secret) <= 500),
-  captcha_verify_url text not null default '' check (char_length(captcha_verify_url) <= 500),
-  captcha_help text not null default '' check (char_length(captcha_help) <= 300),
-  updated_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS security_settings (
+  id INTEGER PRIMARY KEY,
+  record_ip INTEGER NOT NULL DEFAULT 0,
+  daily_limit_enabled INTEGER NOT NULL DEFAULT 0,
+  daily_limit_count INTEGER NOT NULL DEFAULT 5,
+  captcha_enabled INTEGER NOT NULL DEFAULT 0,
+  admin_captcha_enabled INTEGER NOT NULL DEFAULT 0,
+  captcha_site_key TEXT NOT NULL DEFAULT '',
+  captcha_secret TEXT NOT NULL DEFAULT '',
+  captcha_verify_url TEXT NOT NULL DEFAULT '',
+  captcha_help TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT ''
 );
+INSERT OR IGNORE INTO security_settings (id) VALUES (1);
 
-insert into public.security_settings (id)
-values (1);
-
-alter table public.security_settings enable row level security;
-
-create policy "Service role only"
-  on public.security_settings
-  for all
-  using (false)
-  with check (false);
-
-create table public.notification_settings (
-  id integer primary key default 1 check (id = 1),
-  enabled boolean not null default false,
-  provider text not null default 'brevo' check (provider in ('smtp', 'brevo')),
-  recipient_email text not null default '' check (char_length(recipient_email) <= 300),
-  sender_email text not null default '' check (char_length(sender_email) <= 300),
-  sender_name text not null default 'Wish Wall' check (char_length(sender_name) <= 100),
-  subject_prefix text not null default 'New wish' check (char_length(subject_prefix) <= 120),
-  brevo_api_key text not null default '' check (char_length(brevo_api_key) <= 1000),
-  smtp_host text not null default '' check (char_length(smtp_host) <= 300),
-  smtp_port integer not null default 587 check (smtp_port between 1 and 65535),
-  smtp_secure boolean not null default false,
-  smtp_user text not null default '' check (char_length(smtp_user) <= 300),
-  smtp_pass text not null default '' check (char_length(smtp_pass) <= 1000),
-  updated_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS notification_settings (
+  id INTEGER PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  provider TEXT NOT NULL DEFAULT 'brevo',
+  recipient_email TEXT NOT NULL DEFAULT '',
+  sender_email TEXT NOT NULL DEFAULT '',
+  sender_name TEXT NOT NULL DEFAULT 'Wish Wall',
+  subject_prefix TEXT NOT NULL DEFAULT 'New wish',
+  brevo_api_key TEXT NOT NULL DEFAULT '',
+  smtp_host TEXT NOT NULL DEFAULT '',
+  smtp_port INTEGER NOT NULL DEFAULT 587,
+  smtp_secure INTEGER NOT NULL DEFAULT 0,
+  smtp_user TEXT NOT NULL DEFAULT '',
+  smtp_pass TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT ''
 );
+INSERT OR IGNORE INTO notification_settings (id) VALUES (1);
 
-insert into public.notification_settings (id)
-values (1);
-
-alter table public.notification_settings enable row level security;
-
-create policy "Service role only"
-  on public.notification_settings
-  for all
-  using (false)
-  with check (false);
-
-create table public.notification_logs (
-  id uuid primary key default gen_random_uuid(),
-  wish_id uuid references public.wishes(id) on delete set null,
-  provider text not null default 'brevo' check (provider in ('smtp', 'brevo')),
-  recipient_email text not null default '' check (char_length(recipient_email) <= 300),
-  subject text not null default '' check (char_length(subject) <= 200),
-  status text not null default 'pending' check (status in ('sent', 'failed', 'skipped')),
-  message_id text not null default '' check (char_length(message_id) <= 500),
-  error_message text not null default '' check (char_length(error_message) <= 1000),
-  created_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS notification_logs (
+  id TEXT PRIMARY KEY,
+  wish_id TEXT,
+  provider TEXT NOT NULL DEFAULT 'brevo',
+  recipient_email TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  message_id TEXT NOT NULL DEFAULT '',
+  error_message TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS notification_logs_created_at_idx ON notification_logs (created_at DESC);
 
-create index notification_logs_created_at_idx
-  on public.notification_logs (created_at desc);
-
-alter table public.notification_logs enable row level security;
-
-create policy "Service role only"
-  on public.notification_logs
-  for all
-  using (false)
-  with check (false);
-
-create table public.wish_submission_logs (
-  id uuid primary key default gen_random_uuid(),
-  ip_address text not null check (char_length(ip_address) between 1 and 64),
-  created_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS wish_submission_logs (
+  id TEXT PRIMARY KEY,
+  ip_address TEXT NOT NULL,
+  created_at TEXT NOT NULL
 );
-
-create index wish_submission_logs_ip_created_at_idx
-  on public.wish_submission_logs (ip_address, created_at desc);
-
-alter table public.wish_submission_logs enable row level security;
-
-create policy "Service role only"
-  on public.wish_submission_logs
-  for all
-  using (false)
-  with check (false);
+CREATE INDEX IF NOT EXISTS wish_submission_logs_ip_created_at_idx ON wish_submission_logs (ip_address, created_at DESC);

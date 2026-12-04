@@ -1,10 +1,8 @@
-# Wish Wall 3.0
+# Wish Wall 3.0（服务器自托管版）
 
-> **服务器自托管版**：本仓库是 Wish Wall 3.0 的服务器版本，数据库改为存放在自己服务器上的本地 SQLite，不再依赖 Supabase / Vercel。部署与改动说明见 [SELFHOST.md](SELFHOST.md)。原云端版见 xiaoyanblog/wishwall3.0。
+一个轻量、干净、带后台管理的祝福便签墙。部署在自己的服务器上，所有数据存放在服务器本地的 SQLite 数据库中，不依赖任何云数据库或 Serverless 平台。
 
-一个轻量、干净、带后台管理的祝福便签墙。适合部署到 Vercel，使用 Supabase 存储留言、后台安全设置和通知记录。
-
-Wish Wall 3.0 是一个新项目版本，数据库脚本按全新结构设计，不做旧版本向下兼容。执行 `database/schema.sql` 会重建相关表。
+> 本仓库是服务器自托管版：由单个 Node.js 进程提供网页和 API，数据存服务器本地文件 `data/wishwall.db`。原 Vercel + Supabase 云端版见 [xiaoyanblog/wishwall3.0](https://github.com/xiaoyanblog/wishwall3.0)。
 
 ## 3.0 更新说明
 
@@ -13,7 +11,7 @@ Wish Wall 3.0 是一个新项目版本，数据库脚本按全新结构设计，
 - 管理员登录验证码：安全设置中新增“管理员登录开启验证码”，可按需要求后台登录先完成 hCaptcha。
 - 通知管理：后台新增通知管理页面，支持新留言邮件通知、测试邮件、通知收件箱/发送日志。
 - 发信方式：支持传统 SMTP，也支持 Brevo API 发信。
-- 数据库重置：`schema.sql` 新增 `notification_settings`、`notification_logs`，并保留留言、安全设置、提交日志表。
+- 数据库：本地 SQLite，包含留言、安全设置、通知设置、通知日志、提交日志共 5 张表，首次启动自动建表，无需手动执行 SQL。
 
 ## 功能
 
@@ -39,45 +37,282 @@ Wish Wall 3.0 是一个新项目版本，数据库脚本按全新结构设计，
 ├── admin.css                   # 后台样式
 ├── admin.js                    # 后台登录逻辑
 ├── admin-dashboard.js          # 后台管理逻辑
+├── server.js                   # 服务入口：静态文件 + /api 路由 + 安全响应头
 ├── api/
 │   ├── wishes.js               # 前台留言 API
 │   ├── admin-wishes.js         # 后台留言管理 API
 │   ├── security-settings.js    # 安全设置 API
 │   └── notification-settings.js # 通知设置和通知收件箱 API
-└── database/
-    └── schema.sql              # Supabase 数据库重建脚本
+├── lib/
+│   └── localdb.js              # 本地 SQLite 数据层（替代原 Supabase 数据访问）
+├── database/
+│   └── schema.sql              # SQLite 表结构（参考用，程序首次启动自动建表）
+└── data/                       # 运行时生成，不在仓库里
+    └── wishwall.db             # 数据库文件，全部数据都在这里
 ```
 
 ## 部署教程
 
-1. 在 GitHub 创建或使用仓库，例如 `xiaoyanblog/wishwall3.0`。
-2. 在 Supabase 创建新项目。
-3. 打开 Supabase 的 `SQL Editor`。
-4. 复制并执行 `database/schema.sql` 的全部内容。
-5. 在 Vercel 导入 GitHub 仓库，Framework Preset 选择 `Other`。
-6. 在 Vercel 环境变量中添加：
+整体结构很简单：一台服务器跑 Node 服务，nginx 在前面做反向代理，数据存本地 SQLite 文件。
 
 ```text
-SUPABASE_URL=你的 Supabase Project URL
-SUPABASE_SERVICE_ROLE_KEY=你的 Supabase service_role key
-ADMIN_TOKEN=你的后台管理口令
+浏览器 ──HTTPS──> nginx（服务器 443 端口）
+                     │ 反向代理
+                     ▼
+              Node.js 服务（127.0.0.1:3000，只监听本机）
+                     │ 读写
+                     ▼
+              data/wishwall.db（SQLite 数据库文件）
 ```
 
-7. 保存环境变量后重新部署。
+### 准备工作
 
-注意：`SUPABASE_SERVICE_ROLE_KEY` 必须使用 Supabase 的 service role key，不要使用 publishable key，也不要把它写进前端代码或公开截图。
+| 需要的东西 | 说明 |
+|---|---|
+| 一台服务器 | Debian 12/13 或 Ubuntu 22.04/24.04，1 核 1G 内存就够。下文以 Debian 13 为例 |
+| 一个域名 | 把域名的 A 记录解析到服务器公网 IP（例如 `hi.example.com → 1.2.3.4`），解析生效后再继续 |
+| 服务器开放端口 | 22（SSH）、80（HTTP）、443（HTTPS）。云厂商控制台的防火墙/安全组里要放行 |
+| 登录方式 | 能用 SSH 登录服务器，并且有 sudo 权限 |
+
+下文用 `hi.example.com` 代表你的域名、`/opt/wishwall` 代表安装目录，请按自己的情况替换。
+
+### 第 1 步：安装运行环境（Node.js、nginx、certbot）
+
+SSH 登录服务器后执行：
+
+```bash
+# 1. 更新系统软件包列表
+sudo apt-get update
+
+# 2. 安装 Node.js 24（通过 NodeSource 官方源）
+#    注意：本项目用到了 Node 内置的 SQLite 模块（node:sqlite），
+#    Node 版本必须 >= 22.5，推荐直接装 24。发行版自带的旧版 Node 不能用。
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# 3. 安装 nginx（反向代理）和 certbot（申请 HTTPS 证书）
+sudo apt-get install -y nginx certbot python3-certbot-nginx
+
+# 4. 验证版本，应看到类似输出
+node -v     # v24.x.x
+nginx -v    # nginx version: nginx/1.26.x
+certbot --version
+```
+
+### 第 2 步：下载代码
+
+```bash
+# 在 /opt 下克隆仓库
+cd /opt
+sudo git clone https://github.com/xiaoyanblog/wishwall3.0-server.git wishwall
+
+# 把目录所有权交给当前用户（后面服务就以这个用户运行，不要用 root 跑）
+sudo chown -R $USER:$USER /opt/wishwall
+cd /opt/wishwall
+```
+
+本项目**没有第三方依赖，不需要 `npm install`**，下完代码就能跑。
+
+### 第 3 步：配置环境变量（.env）
+
+后台登录口令等配置写在 `/opt/wishwall/.env`：
+
+```bash
+cd /opt/wishwall
+
+# 生成一个随机的后台口令（记下来，后台登录要用）
+openssl rand -hex 16
+
+# 写入 .env（把下面的口令换成你刚生成的那串）
+cat > .env <<'EOF'
+ADMIN_TOKEN=把生成的口令填到这里
+PORT=3000
+WISHWALL_DB=/opt/wishwall/data/wishwall.db
+EOF
+
+# .env 里有口令，权限收紧为只有自己能读
+chmod 600 .env
+```
+
+三个变量的含义：
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `ADMIN_TOKEN` | 是 | 后台（admin.html）登录口令。没配置的话后台接口会报错 500 |
+| `PORT` | 否 | Node 服务监听端口，默认 3000。只监听 127.0.0.1，外网访问不到，由 nginx 转发 |
+| `WISHWALL_DB` | 否 | 数据库文件路径，默认就是 `data/wishwall.db`，一般不用改 |
+
+### 第 4 步：先手动运行一次，确认没问题
+
+正式做成服务之前，先前台跑一次验证：
+
+```bash
+cd /opt/wishwall
+set -a; source .env; set +a   # 加载 .env 里的变量
+node server.js
+# 看到 "Wish Wall listening on http://127.0.0.1:3000" 就是启动成功
+```
+
+**另开一个 SSH 窗口**测试接口：
+
+```bash
+curl http://127.0.0.1:3000/api/wishes
+# 应返回 {"wishes":[]}
+
+curl -X POST http://127.0.0.1:3000/api/wishes \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"第一条测试留言","nickname":"测试","type":"wish","color":"blue"}'
+# 应返回 {"ok":true,"message":"发布成功"}
+
+curl http://127.0.0.1:3000/api/wishes
+# 这次应能看到刚发的那条留言，同时 /opt/wishwall/data/ 下会出现 wishwall.db
+```
+
+测试都通过后，回到第一个窗口按 `Ctrl+C` 停掉手动运行，继续下一步。
+
+> 测试留言之后可以在后台删掉，也可以留着上线后再删。
+
+### 第 5 步：做成 systemd 服务（开机自启、崩溃自动重启）
+
+```bash
+sudo tee /etc/systemd/system/wishwall.service > /dev/null <<'EOF'
+[Unit]
+Description=Wish Wall 3.0 (self-hosted)
+After=network.target
+
+[Service]
+Type=simple
+User=xiaowen
+WorkingDirectory=/opt/wishwall
+EnvironmentFile=/opt/wishwall/.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+> ⚠️ `User=` 要改成你自己的服务器用户名（就是你 SSH 登录用的那个，
+> 也是第 2 步里 `/opt/wishwall` 的所有者）。`node` 的路径如果不是
+> `/usr/bin/node`，用 `which node` 查一下再改 `ExecStart`。
+
+启动服务并确认状态：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now wishwall   # enable = 开机自启，--now = 立刻启动
+systemctl status wishwall              # 看到 active (running) 就是正常
+curl http://127.0.0.1:3000/api/wishes  # 再验一次接口
+```
+
+常用服务命令：
+
+```bash
+sudo systemctl restart wishwall        # 重启（改了代码或 .env 后用）
+sudo systemctl stop wishwall           # 停止
+journalctl -u wishwall -f             # 实时看日志（排障用）
+```
+
+### 第 6 步：配置 nginx 反向代理
+
+新建站点配置（文件名用你的域名即可）：
+
+```bash
+sudo tee /etc/nginx/sites-available/hi.example.com > /dev/null <<'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name hi.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+```
+
+> `server_name` 改成你的域名。`X-Forwarded-For` 这一行不能省：
+> 程序靠它识别访客 IP（每日留言限制、IP 记录都用它）。
+
+启用站点并重载 nginx：
+
+```bash
+sudo ln -sf /etc/nginx/sites-available/hi.example.com /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default   # 删掉默认站点，避免冲突
+sudo nginx -t                                  # 检查语法，应显示 successful
+sudo systemctl reload nginx
+```
+
+这时用浏览器打开 `http://你的域名` 应该已经能看到许愿墙了（还是 HTTP，下一步上 HTTPS）。
+
+### 第 7 步：申请 HTTPS 证书（Let's Encrypt）
+
+```bash
+sudo certbot --nginx -d hi.example.com --non-interactive --agree-tos \
+  --register-unsafely-without-email --redirect
+```
+
+- `--nginx`：自动把证书写进刚才的 nginx 配置
+- `--redirect`：自动把 HTTP 访问跳转到 HTTPS
+- 证书有效期 90 天，certbot 安装时自带的定时器会自动续期，不用管。
+  想验证续期是否正常，可以跑一次模拟：`sudo certbot renew --dry-run`
+
+完成后打开 `https://你的域名`，能看到许愿墙、浏览器地址栏有小锁，就是成功了。
+
+### 上线验收清单
+
+逐项确认一遍：
+
+- [ ] `https://你的域名` 能打开前台，发布一条留言能立刻显示
+- [ ] `https://你的域名/admin.html` 用 `.env` 里设置的 `ADMIN_TOKEN` 能登录后台
+- [ ] 后台能看到留言，能隐藏/编辑/删除
+- [ ] 服务器重启后网站能自己恢复（`sudo reboot` 后等一分钟再打开网站；这是验证 systemd 自启）
+- [ ] `/opt/wishwall/data/wishwall.db` 文件存在
 
 ## 数据库说明
 
-`database/schema.sql` 会删除并重建以下表：
+数据全部存放在服务器本地的 SQLite 文件 `data/wishwall.db` 中（路径可用环境变量 `WISHWALL_DB` 修改）。**不需要执行任何 SQL 脚本**：服务首次启动时会自动建表。`database/schema.sql` 只是同一份表结构的 SQLite 版本，供查看参考。
 
-- `wishes`
-- `security_settings`
-- `notification_settings`
-- `notification_logs`
-- `wish_submission_logs`
+共 5 张表：
 
-这是 3.0 的全新数据库结构。执行脚本会清空旧数据，适合首次部署或重新开始。
+- `wishes` — 留言
+- `security_settings` — 安全设置（单行，id=1）
+- `notification_settings` — 通知设置（单行，id=1）
+- `notification_logs` — 通知发送日志
+- `wish_submission_logs` — 提交日志（用于每日次数限制）
+
+**备份**：全部数据就一个文件，复制走就是备份。停一下服务再复制最稳妥：
+
+```bash
+sudo systemctl stop wishwall
+cp /opt/wishwall/data/wishwall.db ~/wishwall-backup-$(date +%F).db
+sudo systemctl start wishwall
+```
+
+**清空重来**：停服务 → 删掉 `data/wishwall.db`（连同 `-wal`、`-shm` 两个同名后缀文件）→ 启服务，会自动生成一个全新的空数据库。**此操作会清空全部留言，先备份。**
+
+## 日常维护
+
+**更新代码**（仓库有新版本时）：
+
+```bash
+cd /opt/wishwall
+git pull
+sudo systemctl restart wishwall
+```
+
+更新不会动 `data/wishwall.db` 和 `.env`，数据和口令都保留。
+
+**修改后台口令**：改 `/opt/wishwall/.env` 里的 `ADMIN_TOKEN`，然后 `sudo systemctl restart wishwall`。
+
+**看日志**：`journalctl -u wishwall -f`
 
 ## 使用说明
 
@@ -196,15 +431,26 @@ Authorization: Bearer 你的 ADMIN_TOKEN
 
 ## 常见问题
 
-如果留言发布失败，先检查 Vercel 环境变量是否完整，并确认修改环境变量后已经重新部署。
-
-如果出现 RLS 或权限相关错误，通常是 `SUPABASE_SERVICE_ROLE_KEY` 填成了 publishable key，请改成 service role key。
-
-如果后台安全设置或通知管理读取失败，通常是还没有执行最新的 `database/schema.sql`。
+| 现象 | 原因和处理 |
+|---|---|
+| 打开网站 502 Bad Gateway | nginx 找不到后端。先 `systemctl status wishwall` 看服务是否在跑，再 `journalctl -u wishwall -e` 看报错 |
+| 后台接口报 500「后台未配置 ADMIN_TOKEN」 | `.env` 没写 `ADMIN_TOKEN`，或改完没重启服务 |
+| `node server.js` 报 `No such built-in module: node:sqlite` | Node 版本太低（< 22.5）。按部署教程第 1 步装 Node 24，不要用发行版自带的老版本 |
+| 发留言报 429「今天留言次数已达上限」 | 后台安全设置里开了每日限制，或同一 IP 发太多。属正常功能，不是故障 |
+| 访客 IP 显示不对、每日限制对所有人生效 | nginx 配置漏了 `X-Forwarded-For`，所有访客都被当成 127.0.0.1。补上后重载 nginx |
+| 后台安全设置或通知管理读取失败 | 多半是数据库文件不可写：确认 `data/` 目录属于运行服务的用户，且磁盘没满 |
+| 证书续期失败 | 多半是 80 端口被防火墙拦了，或域名解析已变更。先保证 `http://域名` 能通，再 `sudo certbot renew` |
+| 端口 3000 被占用 | 有别的程序在用，或手动运行的 node 没关。`ss -tlnp \| grep 3000` 查是谁，关掉再启服务 |
 
 如果 hCaptcha 验证失败，请确认 Site Key 和 Secret Key 是同一套，并确认验证 API 是 `https://api.hcaptcha.com/siteverify`。
 
 如果 Brevo 发信失败，请确认发件邮箱或域名已经在 Brevo 中通过验证，并检查 API Key 是否有 Transactional Email 权限。
+
+## 安全说明
+
+- Node 服务只监听 `127.0.0.1`，外网只能经 nginx 访问；数据库文件、`.env`、`server.js` 源码都不会被当成网页文件发出去（服务里已屏蔽 `/data/`、`/lib/` 等源码路径的直接访问）
+- `.env` 权限保持 600，不要把 `ADMIN_TOKEN` 提交到 git（`.gitignore` 已忽略）
+- 后台登录有失败次数限流；口令建议用 `openssl rand -hex 16` 这样的随机值，不要用弱口令
 
 ## 致谢
 
