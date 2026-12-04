@@ -86,7 +86,9 @@ function serveStatic(req, res, pathname) {
 
   const ext = path.extname(resolved).toLowerCase();
   res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
-  res.setHeader("Cache-Control", ext === ".html" ? "no-cache" : "public, max-age=3600");
+  // HTML/JS/CSS are never cached: the admin dashboard must pick up new
+  // code immediately after an update (stale JS once left new buttons dead).
+  res.setHeader("Cache-Control", [".html", ".js", ".css"].includes(ext) ? "no-cache" : "public, max-age=3600");
   fs.createReadStream(resolved).pipe(res);
 }
 
