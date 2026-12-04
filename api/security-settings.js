@@ -79,7 +79,7 @@ async function getAdminSettings(res) {
     return res.status(200).json({ settings: await loadSettings() });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ error: "读取安全设置失败，请确认已执行最新 database/schema.sql" });
+    return res.status(500).json({ error: "读取安全设置失败" });
   }
 }
 
@@ -108,7 +108,7 @@ async function updateSettings(req, res) {
     return res.status(200).json({ settings: await loadSettings() });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ error: "保存安全设置失败，请确认已执行最新 database/schema.sql" });
+    return res.status(500).json({ error: "保存安全设置失败" });
   }
 }
 
@@ -149,36 +149,7 @@ function defaultSettings() {
   };
 }
 
-async function supabaseRequest(path, options = {}) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !key) {
-    throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
-  }
-
-  const response = await fetch(`${url}${path}`, {
-    ...options,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
-  });
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Supabase request failed: ${response.status}`);
-  }
-
-  if (response.status === 204) {
-    return null;
-  }
-
-  const text = await response.text();
-  return text ? JSON.parse(text) : null;
-}
+const supabaseRequest = require("../lib/localdb").request; // self-hosted: local SQLite on this server (was Supabase)
 
 function isAuthorized(req) {
   const token = process.env.ADMIN_TOKEN;

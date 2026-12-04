@@ -1,0 +1,133 @@
+// Wish Wall 3.0 — self-hosted server.
+//
+// Serves the static frontend and the /api/* handlers (originally Vercel
+// serverless functions) from a single Node.js process. All data lives in a
+// local SQLite database on this server (see lib/localdb.js).
+//
+// Env:
+//   PORT         listen port (default 3000, bound to 127.0.0.1)
+//   ADMIN_TOKEN  admin password for the dashboard (required by api handlers)
+//   WISHWALL_DB  optional path to the SQLite database file
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { URL } = require("url");
+
+const ROOT = __dirname;
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "127.0.0.1";
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' https:; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src https://hcaptcha.com https://*.hcaptcha.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+};
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".webp": "image/webp",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/plain; charset=utf-8"
+};
+
+const API_ROUTES = {
+  "/api/wishes": require("./api/wishes"),
+  "/api/admin-wishes": require("./api/admin-wishes"),
+  "/api/security-settings": require("./api/security-settings"),
+  "/api/notification-settings": require("./api/notification-settings")
+};
+
+// Files that must never be served over HTTP.
+const BLOCKED_PREFIXES = ["/api/", "/lib/", "/database/", "/data/"];
+const BLOCKED_FILES = new Set(["/server.js", "/vercel.json", "/package.json"]);
+
+function decorateResponse(res) {
+  res.status = (code) => {
+    res.statusCode = code;
+    return res;
+  };
+  res.json = (payload) => {
+    if (!res.hasHeader("Content-Type")) {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+    }
+    res.end(JSON.stringify(payload));
+    return res;
+  };
+  return res;
+}
+
+function serveStatic(req, res, pathname) {
+  let filePath = pathname === "/" ? "/index.html" : pathname;
+
+  if (BLOCKED_FILES.has(filePath) || BLOCKED_PREFIXES.some((p) => filePath.startsWith(p))) {
+    res.statusCode = 404;
+    return res.end("Not found");
+  }
+
+  const resolved = path.normalize(path.join(ROOT, filePath));
+  if (!resolved.startsWith(ROOT) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+    res.statusCode = 404;
+    return res.end("Not found");
+  }
+
+  const ext = path.extname(resolved).toLowerCase();
+  res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
+  res.setHeader("Cache-Control", ext === ".html" ? "no-cache" : "public, max-age=3600");
+  fs.createReadStream(resolved).pipe(res);
+}
+
+const server = http.createServer(async (req, res) => {
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(key, value);
+  }
+  decorateResponse(res);
+
+  let parsed;
+  try {
+    parsed = new URL(req.url, "http://localhost");
+  } catch {
+    res.statusCode = 400;
+    return res.end("Bad request");
+  }
+
+  const pathname = decodeURIComponent(parsed.pathname);
+  const handler = API_ROUTES[pathname];
+
+  if (handler) {
+    req.query = Object.fromEntries(parsed.searchParams.entries());
+    try {
+      await handler(req, res);
+    } catch (error) {
+      console.error(error);
+      if (!res.writableEnded) {
+        res.statusCode = 500;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(JSON.stringify({ error: "服务器内部错误" }));
+      }
+    }
+    return;
+  }
+
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.statusCode = 405;
+    return res.end("Method not allowed");
+  }
+
+  serveStatic(req, res, pathname);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Wish Wall listening on http://${HOST}:${PORT}`);
+});

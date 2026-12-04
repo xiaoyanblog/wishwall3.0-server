@@ -1,5 +1,7 @@
 # Wish Wall 3.0
 
+> **服务器自托管版**：本仓库是 Wish Wall 3.0 的服务器版本，数据库改为存放在自己服务器上的本地 SQLite，不再依赖 Supabase / Vercel。部署与改动说明见 [SELFHOST.md](SELFHOST.md)。原云端版见 xiaoyanblog/wishwall3.0。
+
 一个轻量、干净、带后台管理的祝福便签墙。适合部署到 Vercel，使用 Supabase 存储留言、后台安全设置和通知记录。
 
 Wish Wall 3.0 是一个新项目版本，数据库脚本按全新结构设计，不做旧版本向下兼容。执行 `database/schema.sql` 会重建相关表。

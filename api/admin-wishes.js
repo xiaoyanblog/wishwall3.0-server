@@ -182,36 +182,7 @@ function buildUpdatePayload(body) {
   return payload;
 }
 
-async function supabaseRequest(path, options = {}) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !key) {
-    throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
-  }
-
-  const response = await fetch(`${url}${path}`, {
-    ...options,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
-  });
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Supabase request failed: ${response.status}`);
-  }
-
-  if (response.status === 204) {
-    return null;
-  }
-
-  const text = await response.text();
-  return text ? JSON.parse(text) : null;
-}
+const supabaseRequest = require("../lib/localdb").request; // self-hosted: local SQLite on this server (was Supabase)
 
 async function loadSecuritySettings() {
   const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url&limit=1");
