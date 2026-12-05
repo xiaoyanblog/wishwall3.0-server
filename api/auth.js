@@ -1,0 +1,359 @@
+// Visitor accounts: email-code registration, login, sessions, and
+// self-service management of the wishes posted while logged in.
+
+const crypto = require("crypto");
+const { getDb } = require("../lib/localdb");
+const { hashPassword, verifyPassword, createSession, deleteSession, bearerToken, currentUser } = require("../lib/users");
+const { sendMail } = require("../lib/mailer");
+
+const CODE_TTL_MS = 10 * 60 * 1000;
+const codeSendAttempts = new Map();
+const loginAttempts = new Map();
+
+module.exports = async function handler(req, res) {
+  setJsonHeaders(res);
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+
+  const pathname = new URL(req.url, "http://localhost").pathname;
+
+  try {
+    if (pathname === "/api/auth/send-code" && req.method === "POST") {
+      return await sendCode(req, res);
+    }
+    if (pathname === "/api/auth/register" && req.method === "POST") {
+      return await register(req, res);
+    }
+    if (pathname === "/api/auth/login" && req.method === "POST") {
+      return await login(req, res);
+    }
+    if (pathname === "/api/auth/logout" && req.method === "POST") {
+      deleteSession(bearerToken(req));
+      return res.status(200).json({ ok: true });
+    }
+    if (pathname === "/api/auth/me" && req.method === "GET") {
+      const user = currentUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "未登录" });
+      }
+      return res.status(200).json({ user: publicUser(user) });
+    }
+    if (pathname === "/api/auth/my-wishes" && req.method === "GET") {
+      return listMyWishes(req, res);
+    }
+    const itemMatch = pathname.match(/^\/api\/auth\/my-wishes\/([0-9a-fA-F-]{36})$/);
+    if (itemMatch && req.method === "PATCH") {
+      return await updateMyWish(req, res, itemMatch[1]);
+    }
+    if (itemMatch && req.method === "DELETE") {
+      return deleteMyWish(req, res, itemMatch[1]);
+    }
+    return res.status(404).json({ error: "Not found" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "服务器内部错误" });
+  }
+};
+
+function publicUser(user) {
+  return { id: user.id, email: user.email, nickname: user.nickname || "", createdAt: user.created_at };
+}
+
+function validEmail(email) {
+  return /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email);
+}
+
+async function sendCode(req, res) {
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  if (!validEmail(email)) {
+    return res.status(400).json({ error: "邮箱格式不正确" });
+  }
+
+  const key = `${getClientKey(req)}|${email}`;
+  if (!rateLimit(codeSendAttempts, key, 4, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "验证码发送太频繁，请稍后再试" });
+  }
+
+  const db = getDb();
+  const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+  if (existing) {
+    return res.status(409).json({ error: "该邮箱已注册，请直接登录" });
+  }
+
+  const recent = db
+    .prepare("SELECT created_at FROM email_codes WHERE email = ? ORDER BY created_at DESC LIMIT 1")
+    .get(email);
+  if (recent && Date.now() - new Date(recent.created_at).getTime() < 60 * 1000) {
+    return res.status(429).json({ error: "验证码刚发送过，请等 1 分钟再试" });
+  }
+
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+  const now = new Date();
+  db.prepare("DELETE FROM email_codes WHERE email = ? AND purpose = 'register'").run(email);
+  db.prepare(
+    "INSERT INTO email_codes (id, email, purpose, code_hash, attempts, expires_at, created_at) VALUES (?, ?, 'register', ?, 0, ?, ?)"
+  ).run(
+    crypto.randomUUID(),
+    email,
+    crypto.createHash("sha256").update(`${email}:${code}`).digest("hex"),
+    new Date(now.getTime() + CODE_TTL_MS).toISOString(),
+    now.toISOString()
+  );
+
+  const result = await sendMail({
+    to: email,
+    subject: "便签墙注册验证码",
+    text: `你的便签墙注册验证码是：${code}\n\n验证码 10 分钟内有效，请勿告诉他人。如果不是你本人操作，忽略这封邮件即可。`,
+    html: `<p>你的便签墙注册验证码是：</p><p style="font-size:28px;font-weight:700;letter-spacing:4px;">${code}</p><p>验证码 10 分钟内有效，请勿告诉他人。如果不是你本人操作，忽略这封邮件即可。</p>`
+  });
+
+  if (!result.ok) {
+    return res.status(502).json({ error: `验证码发送失败：${result.error}` });
+  }
+
+  return res.status(200).json({ ok: true, message: "验证码已发送，请查收邮箱" });
+}
+
+async function register(req, res) {
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  const code = String(body.code || "").trim();
+  const password = String(body.password || "");
+  const nickname = cleanText(body.nickname, 20);
+
+  if (!validEmail(email)) {
+    return res.status(400).json({ error: "邮箱格式不正确" });
+  }
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: "请输入 6 位验证码" });
+  }
+  if (password.length < 6 || password.length > 72) {
+    return res.status(400).json({ error: "密码长度需为 6-72 位" });
+  }
+
+  const db = getDb();
+  if (db.prepare("SELECT id FROM users WHERE email = ?").get(email)) {
+    return res.status(409).json({ error: "该邮箱已注册，请直接登录" });
+  }
+
+  const row = db
+    .prepare("SELECT * FROM email_codes WHERE email = ? AND purpose = 'register' ORDER BY created_at DESC LIMIT 1")
+    .get(email);
+  if (!row) {
+    return res.status(400).json({ error: "请先获取验证码" });
+  }
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    return res.status(400).json({ error: "验证码已过期，请重新发送" });
+  }
+  if (row.attempts >= 5) {
+    return res.status(400).json({ error: "验证码尝试次数过多，请重新发送" });
+  }
+
+  const expected = Buffer.from(row.code_hash, "hex");
+  const actual = crypto.createHash("sha256").update(`${email}:${code}`).digest();
+  if (!crypto.timingSafeEqual(actual, expected)) {
+    db.prepare("UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?").run(row.id);
+    return res.status(400).json({ error: "验证码不正确" });
+  }
+
+  const user = {
+    id: crypto.randomUUID(),
+    email,
+    nickname: nickname || email.split("@")[0].slice(0, 20),
+    created_at: new Date().toISOString()
+  };
+  db.prepare("INSERT INTO users (id, email, password_hash, nickname, created_at) VALUES (?, ?, ?, ?, ?)").run(
+    user.id,
+    user.email,
+    hashPassword(password),
+    user.nickname,
+    user.created_at
+  );
+  db.prepare("DELETE FROM email_codes WHERE email = ?").run(email);
+
+  const token = createSession(user.id);
+  return res.status(201).json({ token, user: publicUser(user) });
+}
+
+async function login(req, res) {
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  if (!rateLimit(loginAttempts, getClientKey(req), 12, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "登录尝试太频繁，请稍后再试" });
+  }
+  const body = await readJson(req);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  const password = String(body.password || "");
+
+  const db = getDb();
+  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    return res.status(401).json({ error: "邮箱或密码不正确" });
+  }
+
+  const token = createSession(user.id);
+  return res.status(200).json({ token, user: publicUser(user) });
+}
+
+function listMyWishes(req, res) {
+  const user = currentUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "未登录" });
+  }
+  const rows = getDb()
+    .prepare(
+      "SELECT id, content, nickname, type, color, status, done_note, done_image, ai_reply, approved, created_at FROM wishes WHERE user_id = ? ORDER BY created_at DESC LIMIT 200"
+    )
+    .all(user.id);
+  return res.status(200).json({
+    wishes: rows.map((row) => ({
+      id: row.id,
+      content: row.content,
+      nickname: row.nickname,
+      type: row.type,
+      color: row.color,
+      status: row.status,
+      doneNote: row.done_note,
+      doneImage: row.done_image,
+      aiReply: row.ai_reply,
+      approved: Boolean(row.approved),
+      createdAt: row.created_at
+    }))
+  });
+}
+
+async function updateMyWish(req, res, wishId) {
+  const user = currentUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "未登录" });
+  }
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const db = getDb();
+  const wish = db.prepare("SELECT id FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
+  if (!wish) {
+    return res.status(404).json({ error: "留言不存在或不属于你" });
+  }
+
+  const body = await readJson(req);
+  const updates = {};
+  if (typeof body.content === "string") {
+    const content = cleanText(body.content, 200);
+    if (!content) {
+      return res.status(400).json({ error: "内容不能为空" });
+    }
+    updates.content = content;
+  }
+  if (typeof body.doneImage === "string") {
+    updates.done_image = cleanUrl(body.doneImage, 500);
+  }
+  if (!Object.keys(updates).length) {
+    return res.status(400).json({ error: "没有要修改的内容" });
+  }
+
+  const sets = Object.keys(updates).map((key) => `${key} = ?`).join(", ");
+  db.prepare(`UPDATE wishes SET ${sets} WHERE id = ? AND user_id = ?`).run(...Object.values(updates), wishId, user.id);
+  return res.status(200).json({ ok: true });
+}
+
+function deleteMyWish(req, res, wishId) {
+  const user = currentUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "未登录" });
+  }
+  const result = getDb().prepare("DELETE FROM wishes WHERE id = ? AND user_id = ?").run(wishId, user.id);
+  if (!result.changes) {
+    return res.status(404).json({ error: "留言不存在或不属于你" });
+  }
+  return res.status(200).json({ ok: true });
+}
+
+// --- helpers (same conventions as api/wishes.js) ---
+
+function cleanText(value, maxLength) {
+  return String(value || "")
+    .replace(/[<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+
+function cleanUrl(value, maxLength) {
+  const text = String(value || "").trim().slice(0, maxLength);
+  if (!text) {
+    return "";
+  }
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" ? text : "";
+  } catch (error) {
+    return "";
+  }
+}
+
+function rateLimit(bucket, key, maxAttempts, windowMs) {
+  const now = Date.now();
+  const entry = bucket.get(key) || { count: 0, resetAt: now + windowMs };
+  if (entry.resetAt <= now) {
+    entry.count = 0;
+    entry.resetAt = now + windowMs;
+  }
+  entry.count += 1;
+  bucket.set(key, entry);
+  for (const [itemKey, item] of bucket) {
+    if (item.resetAt <= now) {
+      bucket.delete(itemKey);
+    }
+  }
+  return entry.count <= maxAttempts;
+}
+
+function getClientKey(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return forwarded || req.socket?.remoteAddress || "unknown";
+}
+
+function isJsonRequest(req) {
+  const contentType = String(req.headers["content-type"] || "").toLowerCase();
+  return contentType.includes("application/json");
+}
+
+function readJson(req) {
+  if (req.body && typeof req.body === "object") {
+    return Promise.resolve(req.body);
+  }
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+      if (raw.length > 16 * 1024) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (error) {
+        reject(error);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function setJsonHeaders(res) {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+}

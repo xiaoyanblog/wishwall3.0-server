@@ -97,6 +97,18 @@ async function submitWish(req, res) {
       approved: true
     };
 
+    // If the visitor is logged in, link the wish to their account so it
+    // shows up in their personal center. Anonymous posting still works.
+    try {
+      const { currentUser } = require("../lib/users");
+      const user = currentUser(req);
+      if (user) {
+        wishPayload.user_id = user.id;
+      }
+    } catch (error) {
+      console.error(error);
+    }
+
     if (settings.recordIp) {
       wishPayload.ip_address = ip;
       wishPayload.ip_recorded = true;

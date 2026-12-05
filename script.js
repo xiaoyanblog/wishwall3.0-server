@@ -44,6 +44,7 @@
     initImageInput();
     initKeyboardLayout();
     initSubmit();
+    initAuthState();
     await loadSecuritySettings();
     await loadApprovedWishes();
   }
@@ -428,6 +429,20 @@
     counter.textContent = `${input.value.length}/${maxLen}`;
   }
 
+  function initAuthState() {
+    const link = document.getElementById("navAuthLink");
+    const token = window.localStorage.getItem("wishwall_user_token");
+    if (link && token) {
+      link.textContent = "个人中心";
+      link.href = "./account.html";
+    }
+    const nickInput = document.getElementById("wishNick");
+    const savedNick = window.localStorage.getItem("wishwall_user_nickname");
+    if (nickInput && token && savedNick && !nickInput.value) {
+      nickInput.value = savedNick;
+    }
+  }
+
   function initImageInput() {
     const toggle = document.getElementById("wishImageToggle");
     const imageField = document.getElementById("wishImageField");
@@ -556,9 +571,14 @@
     button.textContent = "提交中...";
 
     try {
+      const submitHeaders = { "Content-Type": "application/json", Accept: "application/json" };
+      const userToken = window.localStorage.getItem("wishwall_user_token");
+      if (userToken) {
+        submitHeaders.Authorization = `Bearer ${userToken}`;
+      }
       const response = await fetch(apiUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: submitHeaders,
         body: JSON.stringify({
           type: types[currentTypeIndex].slug,
           color: selectedColor,
