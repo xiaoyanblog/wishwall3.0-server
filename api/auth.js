@@ -40,6 +40,18 @@ module.exports = async function handler(req, res) {
       }
       return res.status(200).json({ user: publicUser(user) });
     }
+    if (pathname === "/api/auth/me" && req.method === "PATCH") {
+      return await updateMe(req, res);
+    }
+    if (pathname === "/api/auth/change-password" && req.method === "POST") {
+      return await changePassword(req, res);
+    }
+    if (pathname === "/api/auth/forgot-password" && req.method === "POST") {
+      return await forgotPassword(req, res);
+    }
+    if (pathname === "/api/auth/reset-password" && req.method === "POST") {
+      return await resetPassword(req, res);
+    }
     if (pathname === "/api/auth/my-wishes" && req.method === "GET") {
       return listMyWishes(req, res);
     }
@@ -58,7 +70,13 @@ module.exports = async function handler(req, res) {
 };
 
 function publicUser(user) {
-  return { id: user.id, email: user.email, nickname: user.nickname || "", createdAt: user.created_at };
+  return {
+    id: user.id,
+    email: user.email,
+    nickname: user.nickname || "",
+    recoveryEmail: user.recovery_email || "",
+    createdAt: user.created_at
+  };
 }
 
 function validEmail(email) {
@@ -129,9 +147,13 @@ async function register(req, res) {
   const code = String(body.code || "").trim();
   const password = String(body.password || "");
   const nickname = cleanText(body.nickname, 20);
+  const recoveryEmail = String(body.recoveryEmail || "").trim().toLowerCase().slice(0, 200);
 
   if (!validEmail(email)) {
     return res.status(400).json({ error: "邮箱格式不正确" });
+  }
+  if (recoveryEmail && !validEmail(recoveryEmail)) {
+    return res.status(400).json({ error: "保密邮箱格式不正确" });
   }
   if (!/^\d{6}$/.test(code)) {
     return res.status(400).json({ error: "请输入 6 位验证码" });
@@ -165,17 +187,29 @@ async function register(req, res) {
     return res.status(400).json({ error: "验证码不正确" });
   }
 
+  const now = new Date().toISOString();
+  const clientIp = getClientKey(req);
   const user = {
     id: crypto.randomUUID(),
     email,
     nickname: nickname || email.split("@")[0].slice(0, 20),
-    created_at: new Date().toISOString()
+    recovery_email: recoveryEmail,
+    register_ip: clientIp,
+    last_login_at: now,
+    last_login_ip: clientIp,
+    created_at: now
   };
-  db.prepare("INSERT INTO users (id, email, password_hash, nickname, created_at) VALUES (?, ?, ?, ?, ?)").run(
+  db.prepare(
+    "INSERT INTO users (id, email, password_hash, nickname, recovery_email, register_ip, last_login_at, last_login_ip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).run(
     user.id,
     user.email,
     hashPassword(password),
     user.nickname,
+    user.recovery_email,
+    user.register_ip,
+    user.last_login_at,
+    user.last_login_ip,
     user.created_at
   );
   db.prepare("DELETE FROM email_codes WHERE email = ?").run(email);
@@ -204,8 +238,186 @@ async function login(req, res) {
     return res.status(403).json({ error: "该账号已被封禁，请联系管理员" });
   }
 
+  db.prepare("UPDATE users SET last_login_at = ?, last_login_ip = ? WHERE id = ?").run(
+    new Date().toISOString(),
+    getClientKey(req),
+    user.id
+  );
+  user.last_login_at = new Date().toISOString();
+
   const token = createSession(user.id);
   return res.status(200).json({ token, user: publicUser(user) });
+}
+
+async function updateMe(req, res) {
+  const user = currentUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "未登录" });
+  }
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const updates = {};
+  if (body.nickname !== undefined) {
+    const nickname = cleanText(body.nickname, 20);
+    if (!nickname) {
+      return res.status(400).json({ error: "昵称不能为空" });
+    }
+    updates.nickname = nickname;
+  }
+  if (body.recoveryEmail !== undefined) {
+    const recoveryEmail = String(body.recoveryEmail || "").trim().toLowerCase().slice(0, 200);
+    if (recoveryEmail && !validEmail(recoveryEmail)) {
+      return res.status(400).json({ error: "保密邮箱格式不正确" });
+    }
+    updates.recovery_email = recoveryEmail;
+  }
+  if (!Object.keys(updates).length) {
+    return res.status(400).json({ error: "没有要修改的内容" });
+  }
+  const db = getDb();
+  const sets = Object.keys(updates).map((key) => `${key} = ?`).join(", ");
+  db.prepare(`UPDATE users SET ${sets} WHERE id = ?`).run(...Object.values(updates), user.id);
+  const fresh = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id);
+  return res.status(200).json({ user: publicUser(fresh) });
+}
+
+async function changePassword(req, res) {
+  const user = currentUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "未登录" });
+  }
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const currentPassword = String(body.currentPassword || "");
+  const newPassword = String(body.newPassword || "");
+  if (newPassword.length < 6 || newPassword.length > 72) {
+    return res.status(400).json({ error: "新密码长度需为 6-72 位" });
+  }
+  const db = getDb();
+  const row = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(user.id);
+  if (!row || !verifyPassword(currentPassword, row.password_hash)) {
+    return res.status(401).json({ error: "当前密码不正确" });
+  }
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(newPassword), user.id);
+  // Keep the current session; sign out every other device.
+  const currentHash = crypto.createHash("sha256").update(bearerToken(req)).digest("hex");
+  db.prepare("DELETE FROM user_sessions WHERE user_id = ? AND token_hash != ?").run(user.id, currentHash);
+  return res.status(200).json({ ok: true, message: "密码已修改，其他设备的登录已退出" });
+}
+
+async function forgotPassword(req, res) {
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  if (!validEmail(email)) {
+    return res.status(400).json({ error: "邮箱格式不正确" });
+  }
+  if (!rateLimit(codeSendAttempts, `reset|${getClientKey(req)}|${email}`, 4, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "操作太频繁，请稍后再试" });
+  }
+
+  const db = getDb();
+  const user = db.prepare("SELECT id, recovery_email FROM users WHERE email = ?").get(email);
+  // Always answer the same way so the endpoint cannot be used to probe
+  // which emails are registered.
+  const generic = { ok: true, message: "如果该邮箱已注册，验证码会发送到账号邮箱或保密邮箱，请查收" };
+  if (!user) {
+    return res.status(200).json(generic);
+  }
+
+  const recent = db
+    .prepare("SELECT created_at FROM email_codes WHERE email = ? AND purpose = 'reset' ORDER BY created_at DESC LIMIT 1")
+    .get(email);
+  if (recent && Date.now() - new Date(recent.created_at).getTime() < 60 * 1000) {
+    return res.status(429).json({ error: "验证码刚发送过，请等 1 分钟再试" });
+  }
+
+  const target = user.recovery_email && validEmail(user.recovery_email) ? user.recovery_email : email;
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+  const now = new Date();
+  db.prepare("DELETE FROM email_codes WHERE email = ? AND purpose = 'reset'").run(email);
+  db.prepare(
+    "INSERT INTO email_codes (id, email, purpose, code_hash, attempts, expires_at, created_at) VALUES (?, ?, 'reset', ?, 0, ?, ?)"
+  ).run(
+    crypto.randomUUID(),
+    email,
+    crypto.createHash("sha256").update(`${email}:${code}`).digest("hex"),
+    new Date(now.getTime() + CODE_TTL_MS).toISOString(),
+    now.toISOString()
+  );
+
+  const result = await sendMail({
+    to: target,
+    subject: "便签墙密码重置验证码",
+    text: `你正在重置便签墙账号（${email}）的密码，验证码是：${code}\n\n验证码 10 分钟内有效，请勿告诉他人。如果不是你本人操作，忽略这封邮件即可，你的密码不会有任何变化。`,
+    html: `<p>你正在重置便签墙账号（${email}）的密码，验证码是：</p><p style="font-size:28px;font-weight:700;letter-spacing:4px;">${code}</p><p>验证码 10 分钟内有效，请勿告诉他人。如果不是你本人操作，忽略这封邮件即可。</p>`
+  });
+  if (!result.ok) {
+    return res.status(502).json({ error: `验证码发送失败：${result.error}` });
+  }
+  return res.status(200).json(generic);
+}
+
+async function resetPassword(req, res) {
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  const code = String(body.code || "").trim();
+  const newPassword = String(body.newPassword || "");
+  if (!validEmail(email)) {
+    return res.status(400).json({ error: "邮箱格式不正确" });
+  }
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: "请输入 6 位验证码" });
+  }
+  if (newPassword.length < 6 || newPassword.length > 72) {
+    return res.status(400).json({ error: "新密码长度需为 6-72 位" });
+  }
+
+  const db = getDb();
+  const user = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+  if (!user) {
+    return res.status(400).json({ error: "验证码不正确或已过期" });
+  }
+  const check = verifyStoredCode(db, email, "reset", code);
+  if (!check.ok) {
+    return res.status(400).json({ error: check.error });
+  }
+
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(newPassword), user.id);
+  db.prepare("DELETE FROM email_codes WHERE email = ? AND purpose = 'reset'").run(email);
+  db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(user.id);
+  return res.status(200).json({ ok: true, message: "密码已重置，请用新密码登录" });
+}
+
+function verifyStoredCode(db, email, purpose, code) {
+  const row = db
+    .prepare("SELECT * FROM email_codes WHERE email = ? AND purpose = ? ORDER BY created_at DESC LIMIT 1")
+    .get(email, purpose);
+  if (!row) {
+    return { ok: false, error: "请先获取验证码" };
+  }
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    return { ok: false, error: "验证码已过期，请重新发送" };
+  }
+  if (row.attempts >= 5) {
+    return { ok: false, error: "验证码尝试次数过多，请重新发送" };
+  }
+  const expected = Buffer.from(row.code_hash, "hex");
+  const actual = crypto.createHash("sha256").update(`${email}:${code}`).digest();
+  if (!crypto.timingSafeEqual(actual, expected)) {
+    db.prepare("UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?").run(row.id);
+    return { ok: false, error: "验证码不正确" };
+  }
+  return { ok: true };
 }
 
 function listMyWishes(req, res) {

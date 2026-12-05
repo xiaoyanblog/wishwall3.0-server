@@ -76,6 +76,7 @@
         email: document.getElementById("regEmail").value.trim(),
         code: document.getElementById("regCode").value.trim(),
         nickname: document.getElementById("regNickname").value.trim(),
+        recoveryEmail: document.getElementById("regRecoveryEmail").value.trim(),
         password: document.getElementById("regPassword").value
       });
       store(TOKEN_KEY, data.token);

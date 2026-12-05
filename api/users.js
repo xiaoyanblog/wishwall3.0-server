@@ -25,13 +25,17 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "后台未配置 ADMIN_TOKEN" });
   }
 
-  const pathname = new URL(req.url, "http://localhost").pathname;
+  const url = new URL(req.url, "http://localhost");
+  const pathname = url.pathname;
 
   if (pathname === "/api/users" && req.method === "GET") {
-    return listUsers(res);
+    return listUsers(res, url.searchParams);
   }
 
   const itemMatch = pathname.match(/^\/api\/users\/([0-9a-fA-F-]{36})$/);
+  if (itemMatch && req.method === "GET") {
+    return userDetail(res, itemMatch[1]);
+  }
   if (itemMatch && req.method === "PATCH") {
     return await updateUser(req, res, itemMatch[1]);
   }
@@ -39,27 +43,87 @@ module.exports = async function handler(req, res) {
     return deleteUser(res, itemMatch[1]);
   }
 
+  const actionMatch = pathname.match(/^\/api\/users\/([0-9a-fA-F-]{36})\/(reset-password|kick)$/);
+  if (actionMatch && req.method === "POST") {
+    if (actionMatch[2] === "reset-password") {
+      return await resetUserPassword(req, res, actionMatch[1]);
+    }
+    return kickUser(res, actionMatch[1]);
+  }
+
   return res.status(404).json({ error: "Not found" });
 };
 
-function listUsers(res) {
+function mapUser(row) {
+  return {
+    id: row.id,
+    email: row.email,
+    nickname: row.nickname || "",
+    recoveryEmail: row.recovery_email || "",
+    registerIp: row.register_ip || "",
+    lastLoginAt: row.last_login_at || "",
+    lastLoginIp: row.last_login_ip || "",
+    banned: Boolean(row.banned),
+    wishCount: row.wish_count ?? 0,
+    createdAt: row.created_at
+  };
+}
+
+function listUsers(res, params) {
+  const q = String(params.get("q") || "").trim().slice(0, 100);
+  const status = String(params.get("status") || "");
+  const conditions = [];
+  const args = [];
+  if (q) {
+    conditions.push("(u.email LIKE ? OR u.nickname LIKE ?)");
+    args.push(`%${q}%`, `%${q}%`);
+  }
+  if (status === "banned") {
+    conditions.push("u.banned = 1");
+  } else if (status === "normal") {
+    conditions.push("u.banned = 0");
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const rows = getDb()
     .prepare(
-      `SELECT u.id, u.email, u.nickname, u.banned, u.created_at,
+      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.created_at,
               (SELECT COUNT(*) FROM wishes w WHERE w.user_id = u.id) AS wish_count
-       FROM users u ORDER BY u.created_at DESC LIMIT 500`
+       FROM users u ${where} ORDER BY u.created_at DESC LIMIT 500`
     )
-    .all();
-  return res.status(200).json({
-    users: rows.map((row) => ({
-      id: row.id,
-      email: row.email,
-      nickname: row.nickname || "",
-      banned: Boolean(row.banned),
-      wishCount: row.wish_count,
-      createdAt: row.created_at
-    }))
-  });
+    .all(...args);
+  const total = getDb().prepare("SELECT COUNT(*) AS c FROM users").get().c;
+  return res.status(200).json({ users: rows.map(mapUser), total });
+}
+
+function userDetail(res, userId) {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.created_at,
+              (SELECT COUNT(*) FROM wishes w WHERE w.user_id = u.id) AS wish_count
+       FROM users u WHERE u.id = ?`
+    )
+    .get(userId);
+  if (!row) {
+    return res.status(404).json({ error: "用户不存在" });
+  }
+  const wishes = db
+    .prepare(
+      "SELECT id, nickname, content, type, status, approved, done_image, created_at FROM wishes WHERE user_id = ? ORDER BY created_at DESC LIMIT 100"
+    )
+    .all(userId)
+    .map((wish) => ({
+      id: wish.id,
+      nickname: wish.nickname,
+      content: wish.content,
+      type: wish.type,
+      status: wish.status || "",
+      approved: Boolean(wish.approved),
+      doneImage: wish.done_image || "",
+      createdAt: wish.created_at
+    }));
+  const sessionCount = db.prepare("SELECT COUNT(*) AS c FROM user_sessions WHERE user_id = ? AND expires_at > ?").get(userId, new Date().toISOString()).c;
+  return res.status(200).json({ user: { ...mapUser(row), sessionCount }, wishes });
 }
 
 async function updateUser(req, res, userId) {
@@ -67,19 +131,71 @@ async function updateUser(req, res, userId) {
     return res.status(415).json({ error: "Content-Type must be application/json" });
   }
   const body = await readJson(req);
-  if (typeof body.banned !== "boolean") {
+  const db = getDb();
+  const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
+  if (!user) {
+    return res.status(404).json({ error: "用户不存在" });
+  }
+
+  if (typeof body.banned === "boolean") {
+    db.prepare("UPDATE users SET banned = ? WHERE id = ?").run(body.banned ? 1 : 0, userId);
+    if (body.banned) {
+      db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
+    }
+    return res.status(200).json({ ok: true });
+  }
+
+  const updates = {};
+  if (body.nickname !== undefined) {
+    const nickname = String(body.nickname || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+    if (!nickname) {
+      return res.status(400).json({ error: "昵称不能为空" });
+    }
+    updates.nickname = nickname;
+  }
+  if (body.recoveryEmail !== undefined) {
+    const recoveryEmail = String(body.recoveryEmail || "").trim().toLowerCase().slice(0, 200);
+    if (recoveryEmail && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(recoveryEmail)) {
+      return res.status(400).json({ error: "保密邮箱格式不正确" });
+    }
+    updates.recovery_email = recoveryEmail;
+  }
+  if (!Object.keys(updates).length) {
     return res.status(400).json({ error: "参数不正确" });
+  }
+  const sets = Object.keys(updates).map((key) => `${key} = ?`).join(", ");
+  db.prepare(`UPDATE users SET ${sets} WHERE id = ?`).run(...Object.values(updates), userId);
+  return res.status(200).json({ ok: true });
+}
+
+async function resetUserPassword(req, res, userId) {
+  if (!isJsonRequest(req)) {
+    return res.status(415).json({ error: "Content-Type must be application/json" });
+  }
+  const body = await readJson(req);
+  const password = String(body.password || "");
+  if (password.length < 6 || password.length > 72) {
+    return res.status(400).json({ error: "新密码长度需为 6-72 位" });
   }
   const db = getDb();
   const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
   if (!user) {
     return res.status(404).json({ error: "用户不存在" });
   }
-  db.prepare("UPDATE users SET banned = ? WHERE id = ?").run(body.banned ? 1 : 0, userId);
-  if (body.banned) {
-    db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
+  const { hashPassword } = require("../lib/users");
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), userId);
+  db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
+  return res.status(200).json({ ok: true, message: "密码已重置，该用户需要用新密码重新登录" });
+}
+
+function kickUser(res, userId) {
+  const db = getDb();
+  const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
+  if (!user) {
+    return res.status(404).json({ error: "用户不存在" });
   }
-  return res.status(200).json({ ok: true });
+  db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
+  return res.status(200).json({ ok: true, message: "该用户的所有登录已退出" });
 }
 
 function deleteUser(res, userId) {

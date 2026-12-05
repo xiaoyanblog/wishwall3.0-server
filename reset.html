@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>找回密码 · 便签墙</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="scroll-page">
+  <main class="about-wrap auth-wrap">
+    <a class="about-back" href="./index.html">← 返回便签墙</a>
+
+    <header class="page-header about-header">
+      <h1 class="page-title">找回密码</h1>
+      <p class="page-desc">输入你的账号邮箱，我们会把重置验证码发到你的账号邮箱（设置过保密邮箱的会发到保密邮箱）。验证通过后即可设置新密码。</p>
+    </header>
+
+    <section class="about-panel">
+      <form class="auth-form" id="resetForm">
+        <label>账号邮箱
+          <span class="auth-code-row">
+            <input type="email" id="resetEmail" required placeholder="you@example.com">
+            <button type="button" class="auth-code-btn" id="resetSendCodeBtn">发送验证码</button>
+          </span>
+        </label>
+        <label>邮箱验证码
+          <input type="text" id="resetCode" inputmode="numeric" maxlength="6" placeholder="6 位验证码">
+        </label>
+        <label>新密码
+          <input type="password" id="resetPassword" autocomplete="new-password" placeholder="至少 6 位">
+        </label>
+        <p class="auth-error" id="resetError" hidden></p>
+        <p class="auth-ok" id="resetOk" hidden></p>
+        <button class="auth-submit" type="submit" id="resetSubmit">重置密码</button>
+        <p class="auth-switch">想起来了？<a href="./login.html">去登录 →</a></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="./reset.js"></script>
+</body>
+</html>

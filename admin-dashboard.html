@@ -341,15 +341,55 @@
         <div class="inbox-heading">
           <div>
             <h2>注册用户</h2>
-            <p>封禁后用户立即无法登录、已有会话失效，但留言保留；删除用户会连同他名下的留言一并删除，无法恢复。</p>
+            <p>点任意用户查看详情：他的全部留言、注册与最近登录信息。封禁立即生效且留言保留；删除会连同名下留言一并删除，无法恢复。</p>
           </div>
           <button class="quiet-btn" id="reloadUsersBtn" type="button">刷新</button>
         </div>
+        <div class="users-toolbar">
+          <input type="search" id="userSearchInput" placeholder="按邮箱或昵称搜索">
+          <select id="userStatusFilter">
+            <option value="">全部状态</option>
+            <option value="normal">正常</option>
+            <option value="banned">已封禁</option>
+          </select>
+          <span class="users-count" id="userCountText"></span>
+        </div>
         <div class="notification-list" id="userList" aria-live="polite"></div>
         <div class="empty-state" id="userEmptyState" hidden>
-          <h2>还没有注册用户</h2>
-          <p>等有游客注册账号后，这里会列出全部用户。</p>
+          <h2>没有符合条件的用户</h2>
+          <p>换个搜索词或状态筛选试试。</p>
         </div>
+
+        <article class="setting-card user-detail" id="userDetail" hidden>
+          <div class="inbox-heading">
+            <div>
+              <h2 id="userDetailTitle">用户详情</h2>
+              <p id="userDetailSub"></p>
+            </div>
+            <button class="quiet-btn" id="closeUserDetailBtn" type="button">收起</button>
+          </div>
+          <div class="info-grid" id="userDetailInfo"></div>
+
+          <h3 class="detail-subhead">编辑资料</h3>
+          <div class="mini-form">
+            <label>昵称 <input type="text" id="detailNickname" maxlength="20"></label>
+            <label>保密邮箱 <input type="email" id="detailRecoveryEmail" maxlength="200" placeholder="未设置"></label>
+            <button class="quiet-btn" id="saveUserProfileBtn" type="button">保存资料</button>
+          </div>
+
+          <h3 class="detail-subhead">账号操作</h3>
+          <div class="mini-form">
+            <label>重置密码 <input type="text" id="detailNewPassword" maxlength="72" placeholder="输入新密码（至少 6 位）"></label>
+            <button class="quiet-btn" id="resetUserPasswordBtn" type="button">重置密码</button>
+            <button class="quiet-btn" id="kickUserBtn" type="button">强制下线</button>
+            <button class="quiet-btn" id="banUserBtn" type="button">封禁</button>
+            <button class="quiet-btn danger-btn" id="deleteUserBtn" type="button">删除用户</button>
+          </div>
+
+          <h3 class="detail-subhead">他的留言</h3>
+          <div class="notification-list" id="userWishList"></div>
+          <p class="users-count" id="userWishEmpty" hidden>这个用户还没有发过留言。</p>
+        </article>
       </section>
     </div>
   </main>

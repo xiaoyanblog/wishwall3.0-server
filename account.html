@@ -21,6 +21,33 @@
     </div>
 
     <section class="about-panel">
+      <h3 class="account-list-title">账号设置</h3>
+      <form class="auth-form" id="profileForm">
+        <label>昵称
+          <input type="text" id="profileNickname" maxlength="20">
+        </label>
+        <label>保密邮箱（忘记密码时接收验证码用，可留空）
+          <input type="email" id="profileRecoveryEmail" maxlength="200" placeholder="可留空">
+        </label>
+        <p class="auth-error" id="profileError" hidden></p>
+        <p class="auth-ok" id="profileOk" hidden></p>
+        <button class="auth-submit" type="submit" id="profileSubmit">保存资料</button>
+      </form>
+
+      <form class="auth-form" id="passwordForm" style="margin-top: 28px;">
+        <label>当前密码
+          <input type="password" id="currentPassword" autocomplete="current-password">
+        </label>
+        <label>新密码
+          <input type="password" id="newPassword" autocomplete="new-password" placeholder="至少 6 位">
+        </label>
+        <p class="auth-error" id="passwordError" hidden></p>
+        <p class="auth-ok" id="passwordOk" hidden></p>
+        <button class="auth-submit" type="submit" id="passwordSubmit">修改密码</button>
+      </form>
+    </section>
+
+    <section class="about-panel">
       <h3 class="account-list-title">我的留言</h3>
       <p class="account-note">这里只显示你登录状态下发布的留言；未登录时发的匿名留言不在账号名下，无法在这里管理。</p>
       <p class="auth-error" id="accountError" hidden></p>

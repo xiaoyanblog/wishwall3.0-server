@@ -51,8 +51,63 @@
     var data = await response.json();
     document.getElementById("accountInfo").textContent =
       "账号：" + data.user.email + "（昵称：" + (data.user.nickname || "未设置") + "）";
+    document.getElementById("profileNickname").value = data.user.nickname || "";
+    document.getElementById("profileRecoveryEmail").value = data.user.recoveryEmail || "";
     return data.user;
   }
+
+  async function postJson(url, method, payload) {
+    var response = await fetch(url, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, headers),
+      body: JSON.stringify(payload)
+    });
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok) { throw new Error(data.error || "请求失败"); }
+    return data;
+  }
+
+  document.getElementById("profileForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var errorEl2 = document.getElementById("profileError");
+    var okEl = document.getElementById("profileOk");
+    errorEl2.hidden = true;
+    okEl.hidden = true;
+    try {
+      var data = await postJson("./api/auth/me", "PATCH", {
+        nickname: document.getElementById("profileNickname").value.trim(),
+        recoveryEmail: document.getElementById("profileRecoveryEmail").value.trim()
+      });
+      try { window.localStorage.setItem(NICK_KEY, data.user.nickname || ""); } catch (error) { /* ignore */ }
+      okEl.textContent = "资料已保存";
+      okEl.hidden = false;
+      loadMe();
+    } catch (error) {
+      errorEl2.textContent = error.message;
+      errorEl2.hidden = false;
+    }
+  });
+
+  document.getElementById("passwordForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var errorEl3 = document.getElementById("passwordError");
+    var okEl3 = document.getElementById("passwordOk");
+    errorEl3.hidden = true;
+    okEl3.hidden = true;
+    try {
+      var data = await postJson("./api/auth/change-password", "POST", {
+        currentPassword: document.getElementById("currentPassword").value,
+        newPassword: document.getElementById("newPassword").value
+      });
+      okEl3.textContent = data.message || "密码已修改";
+      okEl3.hidden = false;
+      document.getElementById("currentPassword").value = "";
+      document.getElementById("newPassword").value = "";
+    } catch (error) {
+      errorEl3.textContent = error.message;
+      errorEl3.hidden = false;
+    }
+  });
 
   async function loadWishes() {
     var response = await fetch("./api/auth/my-wishes", { headers: headers });
