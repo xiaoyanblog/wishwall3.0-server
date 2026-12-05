@@ -98,6 +98,7 @@ button {
 }
 
 .about-tab {
+  display: inline-block;
   padding: 8px 22px;
   border: 1px solid rgba(42, 170, 188, 0.35);
   border-radius: 999px;
@@ -106,6 +107,7 @@ button {
   font-size: 14px;
   font-weight: 600;
   font-family: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 
