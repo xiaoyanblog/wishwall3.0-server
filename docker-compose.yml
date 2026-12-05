@@ -3,6 +3,7 @@
 # .env.example). Data lives in named volumes and survives rebuilds.
 services:
   app:
+    image: ghcr.io/xiaoyanblog/wishwall3.0-server:latest
     build: .
     restart: unless-stopped
     environment:

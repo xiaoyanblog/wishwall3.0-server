@@ -24,7 +24,7 @@ local var="$1" prompt="$2" default="${3:-}" value=""
 if [ -n "${!var:-}" ]; then
 return 0
 fi
-if [ -n "$default"]; then
+if [ -n "$default" ];  then
 read -r -p "$prompt（默认 $default）: " value || true
 value="${value:-$default}"
 else
@@ -78,7 +78,7 @@ info "Caddy 会在启动后自动申请并续期 Let's Encrypt 证书，你不�
 info "没有域名也可以留空，用服务器 IP 直接访问（HTTP，无证书）。"
 DOMAIN="${DOMAIN:-}"
 ask DOMAIN "你的域名（留空 = 用 IP 访问）" ""
-if [ -n "$DOMAIN"]; then
+if [ -n "$DOMAIN" ];  then
 cat > Caddyfile <<EOF
 $DOMAIN {
 reverse_proxy app:3000
@@ -100,8 +100,8 @@ info "后台密码用于登录管理后台。现在可以直接设置；留空�
 info "网页安装向导（/setup.html）再设置也可以，二选一即可。"
 ADMIN_TOKEN="${ADMIN_TOKEN:-}"
 ask_secret ADMIN_TOKEN "请设置后台密码"
-if [ -n "$ADMIN_TOKEN"]; then
-[ ${#ADMIN_TOKEN} -ge 6] || die "后台密码至少 6 位"
+if [ -n "$ADMIN_TOKEN" ];  then
+[ ${#ADMIN_TOKEN} -ge 6 ] || die "后台密码至少 6 位"
 info "后台密码已设置（保存在.env 里，请勿外传）。"
 else
 info "已留空：装好后请第一时间打开安装向导设置密码。"
@@ -120,16 +120,21 @@ ADMIN_TOKEN=$ADMIN_TOKEN
 HTTP_PORT=$HTTP_PORT
 HTTPS_PORT=$HTTPS_PORT
 EOF
-chmod 600.env
+chmod 600 .env
 info "配置已写入.env。"
 
 # ---------------------------------------------------------------- 第五步
 say "构建并启动"
-$DC up -d --build
+if $DC pull app caddy >/dev/null 2>&1; then
+  $DC up -d
+else
+  warn "prebuilt image download failed, building locally instead"
+  $DC up -d --build
+fi
 
 info "等待服务启动…"
 BASE=""
-if [ -n "$DOMAIN"]; then
+if [ -n "$DOMAIN" ];  then
 BASE="https://$DOMAIN"
 else
 BASE="http://localhost:$HTTP_PORT"
@@ -142,16 +147,16 @@ sleep 2
 done
 
 say "安装完成！"
-if [ -n "$DOMAIN"]; then
+if [ -n "$DOMAIN" ];  then
 info "便签墙： https://$DOMAIN"
 info "管理后台：https://$DOMAIN/admin.html"
-if [ -z "$ADMIN_TOKEN"]; then
+if [ -z "$ADMIN_TOKEN" ];  then
 info "安装向导：https://$DOMAIN/setup.html（先去这里设置后台密码）"
 fi
 else
 info "便签墙： http://<服务器IP>:$HTTP_PORT"
 info "管理后台：http://<服务器IP>:$HTTP_PORT/admin.html"
-if [ -z "$ADMIN_TOKEN"]; then
+if [ -z "$ADMIN_TOKEN" ];  then
 info "安装向导：http://<服务器IP>:$HTTP_PORT/setup.html（先去这里设置后台密码）"
 fi
 fi
@@ -159,5 +164,5 @@ info ""
 info "常用命令（在项目目录里执行）："
 info " 查看日志：$DC logs -f"
 info " 重启服务：$DC restart"
-info " 更新版本：git pull && $DC up -d --build"
+info " 更新版本：git pull && $DC pull && $DC up -d"
 info " 停止服务：$DC down（数据保留在 Docker 卷里，不会丢）"

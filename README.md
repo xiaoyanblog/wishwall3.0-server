@@ -85,9 +85,24 @@
     └── wishwall.db             # 数据库文件，全部数据都在这里
 ```
 
-## Docker 部署（推荐，最简单）
+## 部署教程
 
-只需要一台装了 Docker 的服务器，一条命令进入分步安装向导：
+两种方式二选一，功能完全一样：
+
+- **方式一：Docker 部署（推荐）** — 带分步安装向导，最省事，证书全自动
+- **方式二：裸机部署** — 不用 Docker，手动安装 Node.js + nginx，步骤多一些
+
+### 部署前准备（两种方式都要）
+
+1. 一台云服务器：1 核 1G 内存起步，系统推荐 Debian 12 或 Ubuntu 22.04 以上，带公网 IP
+2. 一个域名（可选，但推荐）：在域名服务商处把域名的 **A 记录**解析到服务器 IP，等几分钟生效。有域名才能自动签发 HTTPS 证书；没域名可以先用 IP 访问，以后再补
+3. 用 SSH 工具登录服务器（FinalShell、Termius 或系统自带终端都可以），下面的命令都在服务器上执行
+
+### 方式一：Docker 部署（推荐）
+
+服务器上只需要 Docker，其他什么都不用装。
+
+**第 1 步：下载代码并运行安装向导**
 
 ```bash
 git clone https://github.com/xiaoyanblog/wishwall3.0-server.git
@@ -95,33 +110,49 @@ cd wishwall3.0-server
 bash install.sh
 ```
 
-向导会一步一步带你完成：
+没有装 git 时，也可以直接一条命令（脚本会自动下载源码）：
 
-1. 检查 / 自动安装 Docker
-2. 填域名（先把域名 A 记录解析到服务器）— Caddy 会自动申请并续期 HTTPS 证书，不用手动碰 certbot；没有域名也可以留空，用 IP 访问
-3. 设置后台密码（也可以留空，装好后在网页向导里设置）
-4. 确认端口（默认 80 / 443）
-5. 自动构建并启动，最后打印访问地址和常用命令
-
-如果在第三步留空了密码，装好后打开 `https://你的域名/setup.html`，还有一个 WordPress 式的网页安装向导：第一步欢迎与环境检查，第二步设置后台密码，第三步填邮件设置（Brevo，可跳过），第四步完成。向导只在全新安装且未设置任何后台凭证时可用，完成后永久关闭。
-
-数据保存在 Docker 卷 `wishwall-data` 里（SQLite 数据库），`docker compose down` 不会删数据。更新版本：`git pull && docker compose up -d --build`。
-
-手动部署（不用向导）也行：复制 `.env.example` 为 `.env` 填好，再 `docker compose up -d --build` 即可。下面的裸机部署教程是另一种方式，二选一。
-
-## 部署教程（裸机方式）
-
-整体结构很简单：一台服务器跑 Node 服务，nginx 在前面做反向代理，数据存本地 SQLite 文件。
-
-```text
-浏览器 ──HTTPS──> nginx（服务器 443 端口）
-                     │ 反向代理
-                     ▼
-              Node.js 服务（127.0.0.1:3000，只监听本机）
-                     │ 读写
-                     ▼
-              data/wishwall.db（SQLite 数据库文件）
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaoyanblog/wishwall3.0-server/main/install.sh)
 ```
+
+**第 2 步：跟着向导走（共五步，屏幕上都有中文提示）**
+
+1. 检查 Docker 环境 — 没装会自动安装
+2. 填域名 — 就是准备工作里解析好的那个；Caddy 会在启动后**自动申请并续期 HTTPS 证书**，你什么都不用做。留空则用 IP 访问（HTTP）
+3. 设置后台密码 — 登录管理后台用；也可以留空，下一步有网页向导
+4. 确认端口 — 默认 80 / 443，直接回车即可
+5. 自动下载镜像并启动 — 最后会打印出访问地址和常用命令
+
+> 镜像已经预先构建好放在 GitHub 上（ghcr.io/xiaoyanblog/wishwall3.0-server），向导会直接下载，一般一两分钟就好；下载失败时会自动改为本地构建，只是慢一点。
+
+**第 3 步：网页安装向导（密码留空时才需要）**
+
+打开 `https://你的域名/setup.html`（或 IP 地址版），像 WordPress 装机一样一步步来：
+
+1. 欢迎页 — 会检查你是不是在用 HTTPS 访问
+2. 设置后台密码
+3. 邮件设置（可选）— 填 Brevo 的 API Key 和发件/收件邮箱，用于验证码、通知和自动备份；可以跳过，以后在后台补
+4. 完成 — 向导随即永久关闭，别人再打开只会看到"已完成配置"
+
+**第 4 步：开始使用**
+
+- 便签墙：`https://你的域名`
+- 管理后台：`https://你的域名/admin.html`（用向导里设的密码登录）
+- 注册一个普通账号后，可以在后台「用户管理」里把自己设为管理员，之后用自己的账号登录就能直接进后台
+
+**常用命令**（在项目目录里执行）
+
+```bash
+docker compose logs -f        # 查看日志
+docker compose restart        # 重启
+docker compose down           # 停止（数据不丢）
+git pull && docker compose pull && docker compose up -d   # 更新到最新版
+```
+
+**数据在哪**：数据库存在 Docker 卷 `wishwall-data` 里，`docker compose down`、更新、重装都不会丢。建议再在后台「数据迁移」里开启每日自动邮件备份，双保险。
+
+### 方式二：裸机部署（不用 Docker）
 
 ### 准备工作
 
