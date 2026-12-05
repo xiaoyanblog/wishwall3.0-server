@@ -13,13 +13,27 @@
 - 发信方式：支持传统 SMTP，也支持 Brevo API 发信。
 - 数据库：本地 SQLite，包含留言、安全设置、通知设置、通知日志、提交日志共 5 张表，首次启动自动建表，无需手动执行 SQL。
 
+### 2026-12-05 更新
+
+- 游客账号：邮箱验证码注册/登录、个人中心（管理自己发布的留言）、保密邮箱、忘记密码重置；游客编辑/删除留言会记录到后台「修改记录」。
+- 用户管理（后台）：搜索筛选、用户详情（注册/登录信息、他的全部留言）、编辑资料、重置密码、强制下线、封禁、删除。
+- 留言管理（后台）：改为紧凑列表 + 独立详情页，详情显示发布来源（游客或登录账号，可跳转账号详情）。
+- 安全管理新增「留言需要登录」开关：开启后必须登录游客账号才能发布留言。
+- 验证码服务商可选：hCaptcha、Google reCAPTCHA（v2 复选框 / v3 无感评分，支持 recaptcha.net 大陆优化线路）、ALTCHA（自托管）。hCaptcha / reCAPTCHA v2 / reCAPTCHA v3 三套 Key 配置分别保存，切换不丢失。
+- ALTCHA 自托管验证码：工作量证明（PoW）无感验证，题目与校验全部在本机完成，不依赖任何海外服务，国内网络可直连；HMAC 密钥首次使用时自动生成。
+- ALTCHA 图片码升级：同一 IP 短时间频繁发布、多次验证失败或大量刷取题目时，额外弹出图片数字码（图片由服务器生成、答案以哈希形式绑定在签名题目中、输错 5 次作废、验证通过后只能提交一次），后台可开关。
+- 验证码按操作分别控制：写便签（未登录）、写便签（已登录）、用户登录、用户注册、找回密码、发送邮件验证码（注册时），每个操作可独立开关，服务端强制校验。
+- 数据迁移与备份：后台一键导出/导入全量 JSON；每日自动备份数据库（保留 14 天）；可配置每日把备份 zip 邮件发到指定邮箱（经 Brevo）。
+
 ## 功能
 
 - 前台便签墙：支持昵称、留言内容、分类、颜色、访客图片 URL 和拖拽展示。
 - 心愿状态：支持进行中、已达成、达成备注、图片 URL 和 AI 回复文案。
 - 图片懒加载：带图片的留言先显示文字，再加载图片。
-- 后台留言管理：查看全部留言、搜索筛选、公开/隐藏、编辑、删除、查看 IP。
-- 安全管理：支持 IP 记录、每 IP 每日留言次数限制、hCaptcha 验证码、管理员登录验证码。
+- 后台留言管理：查看全部留言、搜索筛选、公开/隐藏、编辑、删除、查看 IP；列表 + 详情页，详情标注发布来源。
+- 游客账号：注册/登录/个人中心/保密邮箱/找回密码；后台用户管理与修改记录。
+- 安全管理：支持 IP 记录、每 IP 每日留言次数限制、「留言需要登录」、管理员登录验证码。
+- 验证码：hCaptcha / Google reCAPTCHA（v2、v3）/ ALTCHA 自托管四种模式；ALTCHA 带异常升级图片码；可按操作（留言、登录、注册、找回密码、发送邮件验证码）分别开关。
 - 通知管理：配置新留言邮件通知，查看通知发送状态。
 - API 发信：当前集成 Brevo Transactional Email API。
 - SMTP 发信：支持 SMTP、STARTTLS、SSL/TLS。
@@ -32,6 +46,10 @@
 ├── index.html                  # 前台展示页
 ├── styles.css                  # 前台样式
 ├── script.js                   # 前台交互
+├── login.html / register.html / reset.html / account.html  # 游客登录、注册、找回密码、个人中心
+├── about.html / privacy.html   # 关于页（更新日志、隐私政策）
+├── captcha-ui.js               # 登录/注册/找回密码页共用的验证码组件装配
+├── altcha-widget.js            # ALTCHA 官方前端组件（本地打包，不走 CDN）
 ├── admin.html                  # 后台登录页
 ├── admin-dashboard.html        # 后台管理页
 ├── admin.css                   # 后台样式
@@ -41,15 +59,25 @@
 ├── api/
 │   ├── wishes.js               # 前台留言 API
 │   ├── admin-wishes.js         # 后台留言管理 API
+│   ├── auth.js                 # 游客账号 API（注册/登录/找回密码/个人中心）
+│   ├── users.js                # 后台用户管理 API
+│   ├── edit-logs.js            # 后台修改记录 API
+│   ├── altcha.js               # ALTCHA 题目签发与图片码校验 API
 │   ├── security-settings.js    # 安全设置 API
 │   ├── notification-settings.js # 通知设置和通知收件箱 API
 │   └── backup.js               # 数据导出/导入 API（迁移用）
 ├── lib/
-│   └── localdb.js              # 本地 SQLite 数据层（替代原 Supabase 数据访问）
+│   ├── localdb.js              # 本地 SQLite 数据层（替代原 Supabase 数据访问）
+│   ├── users.js                # 游客账号、会话与密码哈希
+│   ├── altcha.js               # ALTCHA 题目签发/校验、图片码生成、异常升级判定
+│   ├── altcha-lib/             # ALTCHA 官方服务端库（本地打包，MIT）
+│   ├── captcha.js              # 登录/注册等操作的验证码校验（供 auth.js 共用）
+│   └── mailer.js               # 邮件发送（Brevo / SMTP）
 ├── database/
 │   └── schema.sql              # SQLite 表结构（参考用，程序首次启动自动建表）
 ├── scripts/
-│   └── backup.sh               # 数据库每日自动备份脚本
+│   ├── backup.sh               # 数据库每日自动备份脚本
+│   └── mirror-images.js        # 外站图片每日镜像到官方图床
 └── data/                       # 运行时生成，不在仓库里
     └── wishwall.db             # 数据库文件，全部数据都在这里
 ```
@@ -379,34 +407,51 @@ sudo systemctl restart wishwall
 - 前台添加照片：勾选“添加照片”后填写图片 URL / 图床地址，会写入后台同一个“达成图片 URL”字段。
 - 后台入口：`/admin.html`。
 - 后台管理页：登录成功后自动跳转到 `/admin-dashboard.html`。
-- 留言管理：审核、隐藏、编辑、删除留言，查看留言详情。
-- 安全管理：配置 IP 记录、每日限制、前台验证码、管理员登录验证码。
+- 留言管理：审核、隐藏、编辑、删除留言，查看留言详情与发布来源。
+- 用户管理：搜索/筛选注册用户，查看详情与他的留言，编辑、重置密码、强制下线、封禁、删除。
+- 修改记录：游客在个人中心编辑/删除留言的留痕（修改前后内容、时间、账号）。
+- 安全管理：配置 IP 记录、每日限制、留言需要登录、验证码（服务商、触发操作、ALTCHA 图片码升级）、管理员登录验证码。
 - 通知管理：配置邮件通知和查看通知收件箱。
+- 游客页面：`/login.html` 登录、`/register.html` 注册、`/reset.html` 找回密码、`/account.html` 个人中心。
 
 手机访问后台时，页面底部会显示“留言管理 / 安全管理 / 通知管理”导航，更适合移动端操作。
 
-## hCaptcha 配置
+## 验证码配置
 
-在后台 `安全管理` 中填写：
+在后台 `安全管理` 中配置。总开关「开启验证码」打开后，再按下面的顺序设置：
 
-```text
-Site Key / 前台标识
-Secret Key
-验证 API
-```
+### 1）选择服务商
 
-hCaptcha 的验证 API 通常是：
+- **ALTCHA（自托管，推荐）**：工作量证明无感验证，题目签发与校验全部在本机完成，不需要申请任何 Key、不依赖海外服务，国内网络可直连。HMAC 密钥在首次使用时自动生成并保存在数据库中（后台可查看/更换，一般不用动）。
+- **hCaptcha**：填写 Site Key / Secret Key，验证 API 默认 `https://hcaptcha.com/siteverify`。
+- **Google reCAPTCHA**：可选 v2（「我不是机器人」复选框）或 v3（无感评分，可设通过阈值）；国内网络可打开「大陆优化」，改走 `recaptcha.net` 线路。
 
-```text
-https://api.hcaptcha.com/siteverify
-```
+hCaptcha、reCAPTCHA v2、reCAPTCHA v3 三套配置（Site Key / Secret / 验证 API）**分别保存**，切换服务商或版本时不用重新填写。
 
-可用开关：
+### 2）选择在哪些操作时验证
 
-- 开启验证码：用户发布留言时需要完成验证码。
-- 管理员登录开启验证码：管理员登录后台时需要完成验证码。
+每个操作可独立开关（需总开关开启）：
 
-验证码前端展示成功后，后端仍会调用验证 API 校验 token，校验通过才会继续处理请求。
+- 写便签（未登录）
+- 写便签（已登录）
+- 用户登录
+- 用户注册
+- 找回密码（发送重置验证码与提交新密码都算）
+- 发送邮件验证码（注册时获取邮箱验证码）
+
+开启后，对应页面会自动出现验证码组件（v3 与 ALTCHA 为无感/自动完成），且服务端会强制校验，未完成验证的请求会被拒绝。管理员登录验证码是单独的开关（在同一页面的另一张卡片）。
+
+### 3）ALTCHA 图片码升级
+
+ALTCHA 模式下可开启「异常时升级为图片码」（默认开）。规则（同一 IP）：
+
+- 10 分钟内验证失败 ≥ 2 次，或
+- 10 分钟内成功发布 ≥ 5 条，或
+- 5 分钟内刷取验证题目 ≥ 15 次
+
+命中后，该 IP 后续拿到的题目会附带一张图片数字码：访客需先完成无感计算、再输入图片中的 6 位数字。图片由服务器实时生成（带旋转与噪点），正确答案以哈希形式绑定在已签名的题目数据中，无法伪造；输错累计 5 次该题目作废；校验通过的题目只能提交一次，防重放。风险计数只存在于服务器内存，窗口过期自动清除。
+
+> 实现备注（二次开发时注意）：ALTCHA 前端组件只接受一部分 HTML 属性，校验地址必须通过 `configuration` 属性（JSON）传入 `verifyUrl`；且 `/api/altcha/verify` 成功时必须返回 `{ "payload": ..., "verified": true }`，否则组件会判失败。配置了 `verifyUrl` 后，组件会对**每一次**验证（包括普通无感验证）都调用该接口做服务端确认，本项目的接口已同时处理普通题目与图片码题目。
 
 ## 通知管理教程
 
@@ -481,6 +526,21 @@ GET    /api/notification-settings
 PATCH  /api/notification-settings
 POST   /api/notification-settings
 
+POST   /api/auth/send-code          （发送注册邮箱验证码）
+POST   /api/auth/register           （游客注册）
+POST   /api/auth/login              （游客登录）
+POST   /api/auth/logout             （退出登录）
+GET    /api/auth/me                 （当前登录用户）
+GET    /api/auth/my-wishes          （我的留言）
+POST   /api/auth/forgot-password    （发送重置密码验证码）
+POST   /api/auth/reset-password     （用验证码重置密码）
+
+GET    /api/altcha/challenge        （签发 ALTCHA 题目；异常 IP 附带图片码）
+POST   /api/altcha/verify           （ALTCHA 服务端校验：普通题目与图片码）
+
+GET    /api/users                   （后台用户管理，需管理员口令）
+GET    /api/edit-logs               （后台修改记录，需管理员口令）
+
 GET    /api/backup                  （导出全量 JSON 备份，需管理员口令）
 POST   /api/backup                  （导入备份并覆盖现有数据，需管理员口令）
 GET    /api/backup-settings         （读取自动邮件备份设置，需管理员口令）
@@ -509,6 +569,8 @@ Authorization: Bearer 你的 ADMIN_TOKEN
 
 如果 hCaptcha 验证失败，请确认 Site Key 和 Secret Key 是同一套，并确认验证 API 是 `https://api.hcaptcha.com/siteverify`。
 
+如果 reCAPTCHA 在国内网络加载不出来（recaptcha.net 仍属海外线路，部分网络环境下不可达），建议把验证码服务商切换为 ALTCHA（自托管）：不依赖任何外部服务，国内可直连，且带异常升级图片码。
+
 如果 Brevo 发信失败，请确认发件邮箱或域名已经在 Brevo 中通过验证，并检查 API Key 是否有 Transactional Email 权限。
 
 ## 安全说明
@@ -516,6 +578,8 @@ Authorization: Bearer 你的 ADMIN_TOKEN
 - Node 服务只监听 `127.0.0.1`，外网只能经 nginx 访问；数据库文件、`.env`、`server.js` 源码都不会被当成网页文件发出去（服务里已屏蔽 `/data/`、`/lib/` 等源码路径的直接访问）
 - `.env` 权限保持 600，不要把 `ADMIN_TOKEN` 提交到 git（`.gitignore` 已忽略）
 - 后台登录有失败次数限流；口令建议用 `openssl rand -hex 16` 这样的随机值，不要用弱口令
+- 验证码在服务端强制校验（前端展示只是第一步）；ALTCHA 的题目带 HMAC 签名与有效期、通过后单次有效，图片码答案只以哈希形式出现在签名数据中
+- 游客密码使用 scrypt 哈希存储，会话令牌只存哈希，原始令牌不落库
 
 ## 致谢
 
