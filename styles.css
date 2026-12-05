@@ -52,7 +52,32 @@ button {
   right: 18px;
   z-index: 120;
   display: flex;
+  align-items: center;
   gap: 10px;
+}
+
+.floating-link.floating-link-text {
+  width: auto;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.about-card {
+  text-align: left;
+}
+
+.about-card h2 {
+  text-align: center;
+}
+
+.about-card .eyebrow {
+  text-align: center;
 }
 
 .floating-link {

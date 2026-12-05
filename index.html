@@ -8,12 +8,9 @@
 </head>
 <body>
   <nav class="floating-links" aria-label="页面链接">
-    <a class="floating-link admin-link" href="./admin.html" aria-label="进入后台管理">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7.5 14.25a5.75 5.75 0 1 1 4.07 1.68l-1.63 1.63H7.88v2.06H5.82v2.06H2.5v-3.32l5-5Zm8.75-.75a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm1.35-4.85a1.25 1.25 0 1 1-1.77 1.77 1.25 1.25 0 0 1 1.77-1.77Z"/>
-      </svg>
-    </a>
-    <a class="floating-link source-link" href="https://github.com/xiaoyanblog/wishwall3.0" target="_blank" rel="noopener noreferrer" aria-label="查看本项目源码">
+    <button class="floating-link floating-link-text" id="aboutBtn" type="button">关于</button>
+    <a class="floating-link floating-link-text" href="./admin.html">登录</a>
+    <a class="floating-link source-link" href="https://github.com/xiaoyanblog/wishwall3.0-server" target="_blank" rel="noopener noreferrer" aria-label="查看本项目源码">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49v-1.72c-2.78.62-3.37-1.37-3.37-1.37-.45-1.19-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1.01.07 1.54 1.06 1.54 1.06.89 1.57 2.34 1.12 2.91.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05A9.33 9.33 0 0 1 12 6.96c.85 0 1.7.12 2.5.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.79-4.57 5.05.36.32.68.94.68 1.9v2.79c0 .27.18.59.69.49A10.13 10.13 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"/>
       </svg>
@@ -81,6 +78,16 @@
       <p id="captchaDialogHint">为了防止刷屏，请先完成验证。</p>
       <p class="captcha-limit-hint" id="captchaLimitHint" hidden></p>
       <div class="captcha-widget" id="captchaWidget"></div>
+    </div>
+  </div>
+
+  <div class="captcha-dialog" id="aboutDialog" hidden>
+    <div class="captcha-card about-card">
+      <button class="captcha-close" id="aboutCloseBtn" type="button" aria-label="关闭">×</button>
+      <p class="eyebrow">About</p>
+      <h2>关于这面墙</h2>
+      <p>这里是一面便签墙，路过的人都可以贴一张便签，写下想说的话，也可以带上一张照片。</p>
+      <p>本站是自托管版本，数据就存在本站自己的服务器上；源码开源在 GitHub，点右上角的 GitHub 图标就能看到。</p>
     </div>
   </div>
 
