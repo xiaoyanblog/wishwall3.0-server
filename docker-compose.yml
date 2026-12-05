@@ -1,0 +1,36 @@
+# Wish Wall + Caddy (automatic HTTPS).
+# Configuration comes from .env (created by install.sh, or copy
+# .env.example). Data lives in named volumes and survives rebuilds.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      WISHWALL_DB: /app/data/wishwall.db
+      # Optional. Leave empty to set the admin password later in the
+      # web setup wizard (https://your-domain/setup.html).
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    volumes:
+      - wishwall-data:/app/data
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  wishwall-data:
+  caddy-data:
+  caddy-config:

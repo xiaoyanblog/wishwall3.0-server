@@ -51,6 +51,7 @@ const API_ROUTES = {
   "/api/backup-settings": require("./api/backup-settings"),
   "/api/edit-logs": require("./api/edit-logs"),
   "/api/admin-logs": require("./api/admin-logs"),
+  "/api/setup": require("./api/setup"),
   "/api/altcha/challenge": require("./api/altcha"),
   "/api/altcha/verify": require("./api/altcha")
 };

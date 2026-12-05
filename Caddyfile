@@ -1,0 +1,11 @@
+# Default Caddyfile for local/IP access over plain HTTP.
+# install.sh rewrites this file when you provide a domain, in which
+# case Caddy obtains and renews a Let's Encrypt certificate
+# automatically. A domain block looks like:
+#
+#   example.com {
+#       reverse_proxy app:3000
+#   }
+:80 {
+	reverse_proxy app:3000
+}

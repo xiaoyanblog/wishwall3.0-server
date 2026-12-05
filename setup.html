@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>安装向导 · 便签墙</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="scroll-page">
+  <main class="about-wrap auth-wrap">
+    <header class="page-header about-header">
+      <h1 class="page-title">便签墙安装向导</h1>
+      <p class="page-desc">欢迎使用便签墙。跟着下面几步完成初始设置，整个过程只需要一两分钟。</p>
+    </header>
+
+    <ol class="setup-steps" id="setupSteps">
+      <li class="setup-step-dot active" data-step-dot="1">1 · 欢迎</li>
+      <li class="setup-step-dot" data-step-dot="2">2 · 后台密码</li>
+      <li class="setup-step-dot" data-step-dot="3">3 · 邮件设置</li>
+      <li class="setup-step-dot" data-step-dot="4">4 · 完成</li>
+    </ol>
+
+    <section class="about-panel" id="setupAlready" hidden>
+      <p>这个站点已经完成过初始配置，安装向导已关闭。</p>
+      <p><a href="./admin.html">去登录管理后台 →</a> · <a href="./index.html">打开便签墙 →</a></p>
+    </section>
+
+    <section class="about-panel setup-panel" data-step="1">
+      <h3 class="account-list-title">第一步：欢迎</h3>
+      <p id="setupProtocolNote">正在检查访问方式…</p>
+      <p>接下来你需要设置一个<strong>后台密码</strong>（登录管理后台时用），邮件发送设置可以现在填、也可以跳过以后在后台补。域名和 HTTPS 证书由部署时的反向代理（如 Caddy）自动处理：如果本站已经通过域名打开且地址栏是 https，证书就已经就绪了。</p>
+      <button class="auth-submit" type="button" id="setupStartBtn">开始设置</button>
+    </section>
+
+    <section class="about-panel setup-panel" data-step="2" hidden>
+      <h3 class="account-list-title">第二步：设置后台密码</h3>
+      <form class="auth-form" id="setupPasswordForm">
+        <label>后台密码（8-72 位）
+          <input type="password" id="setupPassword" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="请设置后台密码">
+        </label>
+        <label>再输一次
+          <input type="password" id="setupPassword2" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="确认后台密码">
+        </label>
+        <p class="auth-error" id="setupPasswordError" hidden></p>
+        <button class="auth-submit" type="submit" id="setupPasswordSubmit">保存密码，下一步</button>
+      </form>
+      <p class="auth-switch">这个密码就是以后登录管理后台的凭证，请记牢。忘记后只能在服务器上重置。</p>
+    </section>
+
+    <section class="about-panel setup-panel" data-step="3" hidden>
+      <h3 class="account-list-title">第三步：邮件设置（可选）</h3>
+      <p>邮件用于发送注册验证码、通知和自动备份。需要一个 <a href="https://www.brevo.com" target="_blank" rel="noopener">Brevo</a> 账号的 API Key。全部留空可以跳过，以后随时在后台「通知管理」里补。</p>
+      <form class="auth-form" id="setupMailForm">
+        <label>Brevo API Key
+          <input type="text" id="setupBrevoKey" maxlength="300" placeholder="xkeysib-...">
+        </label>
+        <label>发件邮箱
+          <input type="email" id="setupSenderEmail" maxlength="300" placeholder="noreply@example.com">
+        </label>
+        <label>发件人名称
+          <input type="text" id="setupSenderName" maxlength="80" placeholder="Wish Wall">
+        </label>
+        <label>收件邮箱（接收新留言通知）
+          <input type="email" id="setupRecipientEmail" maxlength="300" placeholder="you@example.com">
+        </label>
+        <label>自动备份收件邮箱（可与上面相同）
+          <input type="email" id="setupBackupRecipient" maxlength="300" placeholder="you@example.com">
+        </label>
+        <label class="setup-check">
+          <input type="checkbox" id="setupBackupEnabled">
+          <span>开启每日自动邮件备份</span>
+        </label>
+        <p class="auth-error" id="setupMailError" hidden></p>
+        <button class="auth-submit" type="submit" id="setupMailSubmit">保存，下一步</button>
+        <button class="auth-submit setup-skip" type="button" id="setupMailSkip">跳过这一步</button>
+      </form>
+    </section>
+
+    <section class="about-panel setup-panel" data-step="4" hidden>
+      <h3 class="account-list-title">第四步：完成</h3>
+      <p id="setupFinishText">点击下面的按钮完成安装。完成后安装向导会永久关闭。</p>
+      <p class="auth-error" id="setupFinishError" hidden></p>
+      <button class="auth-submit" type="button" id="setupFinishBtn">完成安装</button>
+      <div id="setupDoneActions" hidden>
+        <p class="auth-ok">安装完成！</p>
+        <p><a href="./admin.html">进入管理后台 →</a>（用第二步设置的密码登录）</p>
+        <p><a href="./index.html">打开便签墙 →</a></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="./setup.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { isSessionAdmin } = require("../lib/admin-auth");
+const { isSessionAdmin, isPasswordAdmin } = require("../lib/admin-auth");
 const { logAdminAction } = require("../lib/admin-log");
 
 const net = require("net");
@@ -483,16 +483,12 @@ function fromLogRow(row) {
 }
 
 function isAuthorized(req) {
-  const token = process.env.ADMIN_TOKEN;
-
-  if (!token) {
-    throw new Error("Missing ADMIN_TOKEN");
-  }
+  const token = process.env.ADMIN_TOKEN || "";
 
   const auth = req.headers.authorization || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const headerToken = req.headers["x-admin-token"] || "";
-  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token) || isSessionAdmin(req);
+  return (token !== "" && (safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token))) || isSessionAdmin(req) || isPasswordAdmin(req);
 }
 
 function safeTokenEqual(provided, expected) {

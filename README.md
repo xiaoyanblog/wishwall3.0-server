@@ -85,7 +85,31 @@
     └── wishwall.db             # 数据库文件，全部数据都在这里
 ```
 
-## 部署教程
+## Docker 部署（推荐，最简单）
+
+只需要一台装了 Docker 的服务器，一条命令进入分步安装向导：
+
+```bash
+git clone https://github.com/xiaoyanblog/wishwall3.0-server.git
+cd wishwall3.0-server
+bash install.sh
+```
+
+向导会一步一步带你完成：
+
+1. 检查 / 自动安装 Docker
+2. 填域名（先把域名 A 记录解析到服务器）— Caddy 会自动申请并续期 HTTPS 证书，不用手动碰 certbot；没有域名也可以留空，用 IP 访问
+3. 设置后台密码（也可以留空，装好后在网页向导里设置）
+4. 确认端口（默认 80 / 443）
+5. 自动构建并启动，最后打印访问地址和常用命令
+
+如果在第三步留空了密码，装好后打开 `https://你的域名/setup.html`，还有一个 WordPress 式的网页安装向导：第一步欢迎与环境检查，第二步设置后台密码，第三步填邮件设置（Brevo，可跳过），第四步完成。向导只在全新安装且未设置任何后台凭证时可用，完成后永久关闭。
+
+数据保存在 Docker 卷 `wishwall-data` 里（SQLite 数据库），`docker compose down` 不会删数据。更新版本：`git pull && docker compose up -d --build`。
+
+手动部署（不用向导）也行：复制 `.env.example` 为 `.env` 填好，再 `docker compose up -d --build` 即可。下面的裸机部署教程是另一种方式，二选一。
+
+## 部署教程（裸机方式）
 
 整体结构很简单：一台服务器跑 Node 服务，nginx 在前面做反向代理，数据存本地 SQLite 文件。
 
