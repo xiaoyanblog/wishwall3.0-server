@@ -202,7 +202,7 @@ async function register(req, res) {
     id: crypto.randomUUID(),
     email,
     nickname: nickname || email.split("@")[0].slice(0, 20),
-    recovery_email: recoveryEmail,
+    recovery_email: recoveryEmail || email,
     register_ip: clientIp,
     last_login_at: now,
     last_login_ip: clientIp,
