@@ -478,6 +478,7 @@
     const payload = {
       recordIp: document.getElementById("recordIp").checked,
       requireLoginToPost: document.getElementById("requireLoginToPost").checked,
+      introDisplay: document.getElementById("introDisplay").value,
       dailyLimitEnabled: document.getElementById("dailyLimitEnabled").checked,
       dailyLimitCount: document.getElementById("dailyLimitCount").value,
       captchaEnabled: document.getElementById("captchaEnabled").checked,
@@ -538,6 +539,7 @@
   function fillSecurityForm(settings) {
     setChecked("recordIp", settings.recordIp);
     setChecked("requireLoginToPost", settings.requireLoginToPost);
+    document.getElementById("introDisplay").value = settings.introDisplay || "popup";
     setChecked("dailyLimitEnabled", settings.dailyLimitEnabled);
     setValue("dailyLimitCount", settings.dailyLimitCount || 5);
     setChecked("captchaEnabled", settings.captchaEnabled);

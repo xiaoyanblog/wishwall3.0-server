@@ -58,6 +58,7 @@ async function getPublicSettings(res) {
         dailyLimitEnabled: settings.dailyLimitEnabled,
         dailyLimitCount: settings.dailyLimitCount,
         requireLoginToPost: settings.requireLoginToPost,
+        introDisplay: settings.introDisplay || "popup",
         captchaActions: settings.captchaActions,
         captchaProvider: settings.captchaProvider,
         recaptchaVersion: settings.recaptchaVersion,
@@ -170,6 +171,7 @@ async function updateSettings(req, res) {
       captcha_on_send_code: actionFlag(body, current, "sendCode"),
       captcha_help: cleanText(body.captchaHelp, 300),
       require_login_to_post: Boolean(body.requireLoginToPost),
+      intro_display: ["popup", "header", "off"].includes(body.introDisplay) ? body.introDisplay : (current.introDisplay || "popup"),
       captcha_provider: provider,
       recaptcha_version: version,
       recaptcha_china: Boolean(body.recaptchaChina),
@@ -191,7 +193,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,altcha_code_enabled,captcha_on_post_anon,captcha_on_post_user,captcha_on_login,captcha_on_register,captcha_on_forgot,captcha_on_send_code,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,intro_display,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,altcha_code_enabled,captcha_on_post_anon,captcha_on_post_user,captcha_on_login,captcha_on_register,captcha_on_forgot,captcha_on_send_code,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -231,6 +233,7 @@ async function loadSettings() {
     },
     captchaHelp: row.captcha_help || "",
     requireLoginToPost: Boolean(row.require_login_to_post),
+    introDisplay: ["popup", "header", "off"].includes(row.intro_display) ? row.intro_display : "popup",
     captchaProvider: parseProvider(row.captcha_provider),
     altchaSecret: row.altcha_secret || "",
     altchaCodeEnabled: Number(row.altcha_code_enabled ?? 1) !== 0,

@@ -443,7 +443,15 @@ button {
   flex-wrap: wrap;
   gap: 8px 20px;
   margin-bottom: var(--space-3);
+  padding-right: 224px;
   text-align: left;
+}
+
+.intro-title {
+  margin: 0 0 10px;
+  color: var(--color-accent);
+  font-size: 26px;
+  font-weight: 800;
 }
 
 .wall-header .page-title {
@@ -462,14 +470,6 @@ button {
 .wall-header .wish-tabs {
   margin-bottom: 0;
   pointer-events: auto;
-}
-
-/* 中等宽度下筛选按钮另起一行，避免被右上角固定导航遮挡 */
-@media (max-width: 1500px) {
-  .wall-header .wish-tabs {
-    flex-basis: 100%;
-    justify-content: flex-start;
-  }
 }
 
 .wish-tabs {
@@ -1208,6 +1208,10 @@ button {
 
   .page-title {
     font-size: 22px;
+  }
+
+  .wall-header {
+    padding-right: 0;
   }
 
   .wish-board {

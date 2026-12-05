@@ -19,7 +19,7 @@
 
   <main class="container">
     <header class="page-header wall-header">
-      <div class="page-heading">
+      <div class="page-heading" id="pageHeading" hidden>
         <h1 class="page-title">便签墙</h1>
         <p class="page-desc">按住便签上方的小圆点拖一拖，藏在后面的故事也会露出来。</p>
       </div>
@@ -70,6 +70,15 @@
       </div>
       <button class="wish-type-btn" id="wishTypeToggle" type="button">Love</button>
       <button class="wish-btn wish-btn-submit" id="wishSubmitBtn" type="button">发布</button>
+    </div>
+  </div>
+
+  <div class="captcha-dialog" id="introDialog" hidden>
+    <div class="captcha-card">
+      <button class="captcha-close" id="introCloseBtn" type="button" aria-label="关闭">×</button>
+      <h2 class="intro-title">便签墙</h2>
+      <p>按住便签上方的小圆点拖一拖，藏在后面的故事也会露出来。</p>
+      <button class="wish-btn wish-btn-submit" id="introOkBtn" type="button">知道了</button>
     </div>
   </div>
 

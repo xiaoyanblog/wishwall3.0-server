@@ -34,6 +34,7 @@
     dailyLimitEnabled: false,
     dailyLimitCount: 5,
     requireLoginToPost: false,
+    introDisplay: "popup",
     captchaProvider: "hcaptcha",
     recaptchaVersion: "v2",
     recaptchaChina: false
@@ -74,7 +75,43 @@
     }
   }
 
+  let introHandled = false;
+
+  function applyIntroDisplay() {
+    if (introHandled) {
+      return;
+    }
+    introHandled = true;
+    const mode = securitySettings.introDisplay || "popup";
+    const heading = document.getElementById("pageHeading");
+    if (mode === "header") {
+      if (heading) {
+        heading.hidden = false;
+      }
+      return;
+    }
+    if (mode !== "popup") {
+      return;
+    }
+    const dialog = document.getElementById("introDialog");
+    if (!dialog) {
+      return;
+    }
+    const close = () => {
+      dialog.hidden = true;
+    };
+    document.getElementById("introCloseBtn").addEventListener("click", close);
+    document.getElementById("introOkBtn").addEventListener("click", close);
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) {
+        close();
+      }
+    });
+    dialog.hidden = false;
+  }
+
   function renderSecurityControls() {
+    applyIntroDisplay();
     const limitHint = document.getElementById("captchaLimitHint");
     const parts = [];
     if (securitySettings.dailyLimitEnabled) {
