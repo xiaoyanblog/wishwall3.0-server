@@ -40,8 +40,8 @@
   </main>
 
   <div class="wish-input-bar" id="wishInputBar">
-    <input type="text" class="wish-input-nick" id="wishNick" placeholder="昵称" maxlength="20">
-    <input type="text" class="wish-input-content" id="wishContent" placeholder="写下你想说的话..." maxlength="200">
+    <input type="text" class="wish-input-nick" id="wishNick" placeholder="昵称" maxlength="20" aria-label="昵称">
+    <input type="text" class="wish-input-content" id="wishContent" placeholder="写下你想说的话..." maxlength="200" aria-label="便签内容">
     <span class="wish-char-counter" id="wishCharCounter">0/200</span>
     <div class="wish-input-tools">
       <label class="wish-image-toggle">
@@ -50,7 +50,7 @@
         添加照片
       </label>
       <span class="wish-image-field" id="wishImageField" hidden>
-        <input type="url" class="wish-input-image" id="wishImageUrl" placeholder="图片 URL / 图床地址" maxlength="500">
+        <input type="url" class="wish-input-image" id="wishImageUrl" placeholder="图片 URL / 图床地址" maxlength="500" aria-label="图片链接">
         <button type="button" class="wish-image-help-btn" id="wishImageHelpBtn" aria-label="什么是图床地址" aria-expanded="false">?</button>
         <span class="wish-image-help" id="wishImageHelp" hidden>
           <strong class="wish-image-help-title">什么是图床地址？</strong>

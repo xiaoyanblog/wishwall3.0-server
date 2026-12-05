@@ -569,7 +569,7 @@ function cleanHost(value, maxLength) {
 
 function cleanEmail(value, maxLength) {
   const text = String(value || "").trim().slice(0, maxLength);
-  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(text) ? text : "";
+  return /^[^\s@<>]+@(?:[^\s@<>.]+\.)+[^\s@<>.]+$/.test(text) ? text : "";
 }
 
 function cleanSecret(value, maxLength) {

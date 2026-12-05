@@ -85,7 +85,7 @@
       try { window.localStorage.setItem(NICK_KEY, data.user.nickname || ""); } catch (error) { /* ignore */ }
       okEl.textContent = "资料已保存";
       okEl.hidden = false;
-      loadMe();
+      loadMe().catch((error) => console.error(error));
     } catch (error) {
       errorEl2.textContent = error.message;
       errorEl2.hidden = false;
@@ -169,7 +169,7 @@
           var response = await fetch("./api/auth/my-wishes/" + wish.id, { method: "DELETE", headers: headers });
           var data = await response.json().catch(function () { return {}; });
           if (!response.ok) { throw new Error(data.error || "删除失败"); }
-          loadWishes();
+          loadWishes().catch((error) => console.error(error));
         } catch (error) {
           showError(error.message);
           delBtn.disabled = false;
@@ -216,7 +216,7 @@
         });
         var data = await response.json().catch(function () { return {}; });
         if (!response.ok) { throw new Error(data.error || "保存失败"); }
-        loadWishes();
+        loadWishes().catch((error) => console.error(error));
       } catch (error) {
         showError(error.message);
         saveBtn.disabled = false;
@@ -243,5 +243,5 @@
     } catch (error) {
       showError("加载失败，请刷新重试");
     }
-  })();
+  })().catch(function (error) { console.error(error); });
 })();

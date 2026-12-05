@@ -93,11 +93,11 @@
       await loadUsers();
       toast("用户列表已刷新");
     });
-    loadWishes();
-    loadSecuritySettings();
-    loadNotificationSettings();
-    loadEditLogs();
-    loadUsers();
+    loadWishes().catch((error) => console.error(error));
+    loadSecuritySettings().catch((error) => console.error(error));
+    loadNotificationSettings().catch((error) => console.error(error));
+    loadEditLogs().catch((error) => console.error(error));
+    loadUsers().catch((error) => console.error(error));
   }
 
   function bindMenu() {
@@ -205,13 +205,13 @@
     document.getElementById("panelDesc").textContent = text.desc;
 
     if (panelId === "editLogPanel") {
-      loadEditLogs();
+      loadEditLogs().catch((error) => console.error(error));
     }
     if (panelId === "adminLogPanel") {
-      loadAdminLogs();
+      loadAdminLogs().catch((error) => console.error(error));
     }
     if (panelId === "usersPanel") {
-      loadUsers();
+      loadUsers().catch((error) => console.error(error));
     }
   }
 
@@ -929,7 +929,7 @@
   function backToUserList() {
     selectedUser = null;
     showPanel("usersPanel");
-    loadUsers();
+    loadUsers().catch((error) => console.error(error));
   }
 
   function renderUserDetail() {
@@ -1016,7 +1016,7 @@
           });
           wish.approved = !wish.approved;
           renderUserWishes();
-          loadWishes();
+          loadWishes().catch((error) => console.error(error));
           toast(wish.approved ? "已公开" : "已隐藏");
         } catch (error) {
           toast(error.message || "操作失败");
@@ -1039,7 +1039,7 @@
             selectedUser.wishCount = Math.max(0, (selectedUser.wishCount || 1) - 1);
           }
           renderUserWishes();
-          loadWishes();
+          loadWishes().catch((error) => console.error(error));
           toast("留言已删除");
         } catch (error) {
           toast(error.message || "删除失败");
@@ -1074,8 +1074,8 @@
           })
         });
         toast("资料已保存");
-        openUserDetail(selectedUser.id);
-        loadUsers();
+        openUserDetail(selectedUser.id).catch((error) => console.error(error));
+        loadUsers().catch((error) => console.error(error));
       } catch (error) {
         toast(error.message || "保存失败");
       }
@@ -1098,7 +1098,7 @@
         });
         document.getElementById("detailNewPassword").value = "";
         toast(data.message || "密码已重置");
-        openUserDetail(selectedUser.id);
+        openUserDetail(selectedUser.id).catch((error) => console.error(error));
       } catch (error) {
         toast(error.message || "重置失败");
       }
@@ -1109,7 +1109,7 @@
       try {
         const data = await requestJson(`${usersApiUrl}/${selectedUser.id}/kick`, { method: "POST" });
         toast(data.message || "已强制下线");
-        openUserDetail(selectedUser.id);
+        openUserDetail(selectedUser.id).catch((error) => console.error(error));
       } catch (error) {
         toast(error.message || "操作失败");
       }
@@ -1127,8 +1127,8 @@
           body: JSON.stringify({ banned: target })
         });
         toast(target ? "已封禁该用户" : "已解封该用户");
-        openUserDetail(selectedUser.id);
-        loadUsers();
+        openUserDetail(selectedUser.id).catch((error) => console.error(error));
+        loadUsers().catch((error) => console.error(error));
       } catch (error) {
         toast(error.message || "操作失败");
       }
@@ -1143,7 +1143,7 @@
         await requestJson(`${usersApiUrl}/${selectedUser.id}`, { method: "DELETE" });
         toast("用户已删除");
         backToUserList();
-        loadWishes();
+        loadWishes().catch((error) => console.error(error));
       } catch (error) {
         toast(error.message || "删除失败");
       }
@@ -1228,7 +1228,7 @@
     if (sendNowBtn) {
       sendNowBtn.addEventListener("click", sendBackupNow);
     }
-    loadBackupSettings();
+    loadBackupSettings().catch((error) => console.error(error));
   }
 
   async function loadBackupSettings() {
@@ -1269,7 +1269,7 @@
         ? "已保存，自动邮件备份已开启。"
         : "已保存，自动邮件备份处于关闭状态。";
       toast("备份设置已保存");
-      loadBackupSettings();
+      loadBackupSettings().catch((error) => console.error(error));
     } catch (error) {
       console.error(error);
       resultEl.textContent = error.message || "保存失败";
@@ -1287,8 +1287,8 @@
       });
       resultEl.textContent = `已发送到 ${data.recipient || "备份邮箱"}，去邮箱里确认附件。`;
       toast("备份邮件已发送");
-      loadBackupSettings();
-      loadNotificationSettings();
+      loadBackupSettings().catch((error) => console.error(error));
+      loadNotificationSettings().catch((error) => console.error(error));
     } catch (error) {
       console.error(error);
       resultEl.textContent = error.message || "发送失败";

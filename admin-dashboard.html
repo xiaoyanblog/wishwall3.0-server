@@ -60,7 +60,7 @@
           </div>
 
           <div class="filters">
-            <input id="searchInput" type="search" placeholder="搜索内容 / 昵称">
+            <input id="searchInput" type="search" placeholder="搜索内容 / 昵称" aria-label="搜索留言">
             <select id="statusFilter" aria-label="筛选状态">
               <option value="all">全部状态</option>
               <option value="approved">公开显示</option>
@@ -434,7 +434,7 @@
           <h2>导入恢复</h2>
           <p>选择之前导出的备份文件导入。<strong>导入会覆盖当前全部数据</strong>（留言和设置都会被备份里的内容替换），导入后请刷新页面确认。</p>
           <div class="security-actions">
-            <input id="importFileInput" type="file" accept="application/json,.json">
+            <input id="importFileInput" type="file" accept="application/json,.json" aria-label="选择要导入的备份文件">
             <button class="quiet-btn" id="importDataBtn" type="button">导入并覆盖</button>
           </div>
           <p id="dataResult" aria-live="polite"></p>
@@ -537,8 +537,8 @@
           <span class="pill-actions"><button class="quiet-btn" id="reloadUsersBtn" type="button">刷新</button></span>
         </div>
         <div class="users-toolbar">
-          <input type="search" id="userSearchInput" placeholder="按邮箱或昵称搜索">
-          <select id="userStatusFilter">
+          <input type="search" id="userSearchInput" placeholder="按邮箱或昵称搜索" aria-label="按邮箱或昵称搜索用户">
+          <select id="userStatusFilter" aria-label="按状态筛选用户">
             <option value="">全部状态</option>
             <option value="normal">正常</option>
             <option value="banned">已封禁</option>

@@ -448,7 +448,7 @@
         visible += 1;
         card.style.animation = "none";
         card.style.opacity = "0";
-        card.offsetWidth;
+        card.getBoundingClientRect(); // force reflow so the animation restarts
         card.style.animation = `wishCardIn 0.4s ease ${index * 20}ms forwards`;
       }
     });
@@ -590,7 +590,7 @@
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
-        submitWish();
+        submitWish().catch((error) => console.error(error));
       }
     });
   }
@@ -628,9 +628,9 @@
 
     if (postCaptchaNeeded && !captchaToken) {
       if (securitySettings.captchaProvider === "recaptcha" && securitySettings.recaptchaVersion === "v3") {
-        runRecaptchaV3();
+        runRecaptchaV3().catch((error) => console.error(error));
       } else {
-        showCaptchaDialog();
+        showCaptchaDialog().catch((error) => console.error(error));
       }
       return;
     }
@@ -754,7 +754,7 @@
     widget.setAttribute("hidefooter", "");
     widget.addEventListener("statechange", (event) => {
       if (event.detail && event.detail.state === "verified" && event.detail.payload) {
-        submitWish(event.detail.payload);
+        submitWish(event.detail.payload).catch((error) => console.error(error));
       } else if (event.detail && event.detail.state === "error") {
         toast("验证失败，请重试");
       }
@@ -808,7 +808,7 @@
         captchaWidgetId = window.grecaptcha.render(container, {
           sitekey: securitySettings.captchaSiteKey,
           callback: (token) => {
-            submitWish(token);
+            submitWish(token).catch((error) => console.error(error));
           },
           "expired-callback": () => {
             toast("验证码已过期，请重新验证");
@@ -900,7 +900,7 @@
     captchaWidgetId = window.hcaptcha.render(container, {
       sitekey: securitySettings.captchaSiteKey,
       callback: (token) => {
-        submitWish(token);
+        submitWish(token).catch((error) => console.error(error));
       },
       "expired-callback": () => {
         toast("验证码已过期，请重新验证");

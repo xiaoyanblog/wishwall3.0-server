@@ -238,7 +238,7 @@
     if (pendingLoginToken) {
       const token = pendingLoginToken;
       pendingLoginToken = null;
-      login(token);
+      login(token).catch((error) => console.error(error));
     }
   }
 
