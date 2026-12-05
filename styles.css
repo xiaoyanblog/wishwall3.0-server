@@ -68,16 +68,102 @@ button {
   cursor: pointer;
 }
 
-.about-card {
-  text-align: left;
+.about-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
 }
 
-.about-card h2 {
-  text-align: center;
+.about-back {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: var(--color-accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.about-card .eyebrow {
-  text-align: center;
+.about-back:hover {
+  text-decoration: underline;
+}
+
+.about-header {
+  margin-bottom: 8px;
+}
+
+.about-tabs {
+  display: flex;
+  gap: 10px;
+  margin: 18px 0 22px;
+}
+
+.about-tab {
+  padding: 8px 22px;
+  border: 1px solid rgba(42, 170, 188, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.about-tab.active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+.about-panel {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(42, 170, 188, 0.16);
+  border-radius: 18px;
+  padding: 24px 26px;
+  box-shadow: 0 10px 30px rgba(39, 168, 186, 0.08);
+}
+
+.changelog-entry + .changelog-entry {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px dashed rgba(42, 170, 188, 0.25);
+}
+
+.changelog-entry h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--color-accent);
+}
+
+.changelog-entry ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.changelog-entry li {
+  margin-bottom: 7px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.privacy-body h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+
+.privacy-body h3:first-of-type {
+  margin-top: 12px;
+}
+
+.privacy-body p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.privacy-updated {
+  color: var(--color-text-muted, #6b7c8d);
+  font-size: 13px;
 }
 
 .floating-link {

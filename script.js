@@ -42,7 +42,6 @@
     initTypeToggle();
     initCharCounter();
     initImageInput();
-    initAboutDialog();
     initKeyboardLayout();
     initSubmit();
     await loadSecuritySettings();
@@ -427,32 +426,6 @@
     const input = document.getElementById("wishContent");
     const counter = document.getElementById("wishCharCounter");
     counter.textContent = `${input.value.length}/${maxLen}`;
-  }
-
-  function initAboutDialog() {
-    const openBtn = document.getElementById("aboutBtn");
-    const dialog = document.getElementById("aboutDialog");
-    const closeBtn = document.getElementById("aboutCloseBtn");
-    if (!openBtn || !dialog || !closeBtn) {
-      return;
-    }
-
-    openBtn.addEventListener("click", () => {
-      dialog.hidden = false;
-    });
-    closeBtn.addEventListener("click", () => {
-      dialog.hidden = true;
-    });
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) {
-        dialog.hidden = true;
-      }
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !dialog.hidden) {
-        dialog.hidden = true;
-      }
-    });
   }
 
   function initImageInput() {

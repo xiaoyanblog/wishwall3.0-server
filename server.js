@@ -51,9 +51,14 @@ const API_ROUTES = {
   "/api/backup-settings": require("./api/backup-settings")
 };
 
-// Files that must never be served over HTTP.
-const BLOCKED_PREFIXES = ["/api/", "/lib/", "/database/", "/data/"];
-const BLOCKED_FILES = new Set(["/server.js", "/vercel.json", "/package.json"]);
+// Static serving is allowlist-based: only these extensions are ever
+// served, dotfiles/dot-directories (/.env, /.git, ...) are always
+// refused, and the resolved path must stay inside the project root.
+// (A blocklist approach previously let /.env and the database through
+// via encoded paths like /.%2fdata%2fwishwall.db.)
+const ALLOWED_EXTENSIONS = new Set([
+  ".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp"
+]);
 
 function decorateResponse(res) {
   res.status = (code) => {
@@ -71,20 +76,30 @@ function decorateResponse(res) {
 }
 
 function serveStatic(req, res, pathname) {
-  let filePath = pathname === "/" ? "/index.html" : pathname;
+  const filePath = pathname === "/" ? "/index.html" : pathname;
 
-  if (BLOCKED_FILES.has(filePath) || BLOCKED_PREFIXES.some((p) => filePath.startsWith(p))) {
+  const segments = filePath.split("/").filter(Boolean);
+  if (segments.some((segment) => segment.startsWith("."))) {
+    res.statusCode = 404;
+    return res.end("Not found");
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  if (!ALLOWED_EXTENSIONS.has(ext)) {
     res.statusCode = 404;
     return res.end("Not found");
   }
 
   const resolved = path.normalize(path.join(ROOT, filePath));
-  if (!resolved.startsWith(ROOT) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+  if (
+    path.dirname(resolved) !== ROOT ||
+    !fs.existsSync(resolved) ||
+    !fs.statSync(resolved).isFile()
+  ) {
     res.statusCode = 404;
     return res.end("Not found");
   }
 
-  const ext = path.extname(resolved).toLowerCase();
   res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
   // HTML/JS/CSS are never cached: the admin dashboard must pick up new
   // code immediately after an update (stale JS once left new buttons dead).
