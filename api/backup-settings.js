@@ -68,6 +68,7 @@ async function presentSettings() {
     frequency: settings.frequency,
     lastSentAt: settings.lastSentAt,
     logEmailEnabled: settings.logEmailEnabled,
+    logRecipientEmail: settings.logRecipientEmail,
     editLogLimit: settings.editLogLimit,
     adminLogLimit: settings.adminLogLimit
   };
@@ -90,6 +91,7 @@ async function updateSettings(req, res) {
         recipient_email: cleanEmail(body.recipientEmail, 300),
         frequency,
         log_email_enabled: body.logEmailEnabled === undefined ? (current.logEmailEnabled ? 1 : 0) : (body.logEmailEnabled ? 1 : 0),
+        log_recipient_email: body.logRecipientEmail === undefined ? current.logRecipientEmail : cleanEmail(body.logRecipientEmail, 300),
         edit_log_limit: body.editLogLimit === undefined ? current.editLogLimit : clampLimit(body.editLogLimit, current.editLogLimit),
         admin_log_limit: body.adminLogLimit === undefined ? current.adminLogLimit : clampLimit(body.adminLogLimit, current.adminLogLimit),
         updated_at: new Date().toISOString()
@@ -98,6 +100,9 @@ async function updateSettings(req, res) {
     try {
       require("../lib/admin-log").logAdminAction("修改邮件备份设置");
     } catch (error) { /* logging is best-effort */ }
+    try {
+      require("../lib/log-rotation").checkLogRotation().catch(() => {});
+    } catch (error) { /* rotation is best-effort */ }
     return res.status(200).json({ settings: await presentSettings() });
   } catch (error) {
     console.error(error);

@@ -81,6 +81,8 @@
         toast(`修改记录已刷新（共 ${count} 条）`);
       }
     });
+    on("downloadEditLogsBtn", "click", () => downloadLogCsv(editLogsApiUrl, "wishwall-edit-logs"));
+    on("downloadAdminLogsBtn", "click", () => downloadLogCsv(adminLogsApiUrl, "wishwall-admin-logs"));
     on("reloadAdminLogsBtn", "click", async () => {
       const count = await loadAdminLogs();
       if (count !== null) {
@@ -758,6 +760,28 @@
     empty.hidden = logs.length > 0;
   }
 
+  async function downloadLogCsv(apiUrl, baseName) {
+    try {
+      const response = await fetch(`${apiUrl}?download=1`, {
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (!response.ok) {
+        throw new Error("下载失败");
+      }
+      const blob = await response.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${baseName}-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+      toast("已开始下载");
+    } catch (error) {
+      toast(error.message || "下载失败");
+    }
+  }
+
   async function loadAdminLogs() {
     const list = document.getElementById("adminLogList");
     if (!list) {
@@ -1203,7 +1227,8 @@
       const data = await requestJson("/api/backup-settings");
       const settings = data.settings || {};
       document.getElementById("backupEmailEnabled").checked = Boolean(settings.enabled);
-      document.getElementById("backupLogEmailEnabled").checked = settings.logEmailEnabled !== false;
+      document.getElementById("backupLogEmailEnabled").checked = Boolean(settings.logEmailEnabled);
+      document.getElementById("backupLogRecipientEmail").value = settings.logRecipientEmail || "";
       document.getElementById("backupEditLogLimit").value = settings.editLogLimit || 200;
       document.getElementById("backupAdminLogLimit").value = settings.adminLogLimit || 500;
       document.getElementById("backupRecipientEmail").value = settings.recipientEmail || "";
@@ -1226,6 +1251,7 @@
           recipientEmail: document.getElementById("backupRecipientEmail").value,
           frequency: document.getElementById("backupFrequency").value,
           logEmailEnabled: document.getElementById("backupLogEmailEnabled").checked,
+          logRecipientEmail: document.getElementById("backupLogRecipientEmail").value,
           editLogLimit: Number(document.getElementById("backupEditLogLimit").value || 200),
           adminLogLimit: Number(document.getElementById("backupAdminLogLimit").value || 500)
         })

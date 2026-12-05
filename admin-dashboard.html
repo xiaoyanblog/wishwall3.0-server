@@ -468,7 +468,11 @@
             <label class="switch-control">
               <input id="backupLogEmailEnabled" type="checkbox">
               <span class="switch-track" aria-hidden="true"></span>
-              <span class="switch-text">日志满条自动邮件导出</span>
+              <span class="switch-text">日志满条自动邮件导出（默认关闭，自行开启）</span>
+            </label>
+            <label>
+              日志导出收件邮箱
+              <input id="backupLogRecipientEmail" type="email" placeholder="请填写接收日志导出的邮箱">
             </label>
             <label>
               修改记录满多少条导出
@@ -479,7 +483,7 @@
               <input id="backupAdminLogLimit" type="number" min="10" max="10000" step="10">
             </label>
           </div>
-          <p>开启后，修改记录 / 后台日志达到设定条数时，系统自动把最旧的一批导出成 CSV（zip 附件）发到备份邮箱，发送成功后从数据库删除，后台只保留未导出的新记录。发送失败不会删，等下一次检查重试。</p>
+          <p>开启后，修改记录 / 后台日志达到设定条数时，系统自动把最旧的一批导出成 CSV（zip 附件）发到上面填写的日志收件邮箱，发送成功后从数据库删除，后台只保留未导出的新记录。发送失败不会删，下次有新记录时重试。也可以随时在「修改记录」「后台日志」页手动下载全部记录。这个功能默认关闭，收件邮箱必须自己填，不会用其他地方的邮箱代替。</p>
           <p id="backupLastSent">上次发送：暂无记录</p>
           <div class="security-actions">
             <button id="saveBackupSettingsBtn" type="button">保存备份设置</button>
@@ -500,7 +504,7 @@
             <h2>游客修改记录</h2>
             <p>这里记录注册游客在个人中心修改或删除自己留言的历史：谁、什么时候、改前和改后的内容。最多显示最近 200 条。</p>
           </div>
-          <span class="pill-actions"><button class="quiet-btn" id="reloadEditLogsBtn" type="button">刷新</button></span>
+          <span class="pill-actions"><button class="quiet-btn" id="downloadEditLogsBtn" type="button">下载全部</button><button class="quiet-btn" id="reloadEditLogsBtn" type="button">刷新</button></span>
         </div>
         <div class="notification-list" id="editLogList" aria-live="polite"></div>
         <div class="empty-state" id="editLogEmptyState" hidden>
@@ -515,7 +519,7 @@
             <h2>后台日志</h2>
             <p>这里记录后台的重要操作：管理员登录、修改设置、管理留言和用户、导入导出数据等。最多显示最近 200 条；达到设定条数后会自动导出到邮箱并清理旧记录（在「数据迁移」的自动邮件备份里设置）。</p>
           </div>
-          <span class="pill-actions"><button class="quiet-btn" id="reloadAdminLogsBtn" type="button">刷新</button></span>
+          <span class="pill-actions"><button class="quiet-btn" id="downloadAdminLogsBtn" type="button">下载全部</button><button class="quiet-btn" id="reloadAdminLogsBtn" type="button">刷新</button></span>
         </div>
         <div class="notification-list" id="adminLogList" aria-live="polite"></div>
         <div class="empty-state" id="adminLogEmptyState" hidden>

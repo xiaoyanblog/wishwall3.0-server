@@ -162,5 +162,4 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Wish Wall listening on http://${HOST}:${PORT}`);
   require("./lib/backup-mailer").startBackupMailer();
-  require("./lib/log-rotation").startLogRotation();
 });

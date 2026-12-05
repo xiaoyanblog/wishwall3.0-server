@@ -202,7 +202,7 @@ async function register(req, res) {
     id: crypto.randomUUID(),
     email,
     nickname: nickname || email.split("@")[0].slice(0, 20),
-    recovery_email: recoveryEmail || email,
+    recovery_email: recoveryEmail,
     register_ip: clientIp,
     last_login_at: now,
     last_login_ip: clientIp,
@@ -556,6 +556,9 @@ function recordEditLog(db, entry) {
       entry.newDoneImage || "",
       new Date().toISOString()
     );
+    try {
+      require("../lib/log-rotation").notifyLogInserted("wish_edit_logs");
+    } catch (error) { /* rotation is best-effort */ }
   } catch (error) {
     console.error("recordEditLog failed", error);
   }

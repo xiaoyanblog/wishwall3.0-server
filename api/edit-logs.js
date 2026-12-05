@@ -29,6 +29,20 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "后台未配置 ADMIN_TOKEN" });
   }
 
+  if (req.query.download === "1") {
+    const all = getDb()
+      .prepare("SELECT * FROM wish_edit_logs ORDER BY created_at DESC")
+      .all();
+    const { toCsv } = require("../lib/csv");
+    const csv = toCsv(["id", "wish_id", "user_email", "action", "old_content", "new_content", "old_done_image", "new_done_image", "created_at"], all.map((row) => [row.id, row.wish_id, row.user_email, row.action, row.old_content, row.new_content, row.old_done_image, row.new_done_image, row.created_at]));
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.writeHead(200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="wishwall-edit-logs-${stamp}.csv"`
+    });
+    return res.end(csv);
+  }
+
   const rows = getDb()
     .prepare(
       "SELECT id, wish_id, user_id, user_email, action, old_content, new_content, old_done_image, new_done_image, created_at FROM wish_edit_logs ORDER BY created_at DESC LIMIT 200"
