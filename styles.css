@@ -804,6 +804,10 @@ button {
   backdrop-filter: blur(14px);
 }
 
+.wish-input-tools {
+  display: contents;
+}
+
 .wish-input-bar:focus-within {
   background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 6px 28px rgba(0, 0, 0, 0.12);
@@ -1245,48 +1249,78 @@ button {
     bottom: calc(94px + var(--keyboard-offset));
   }
 
+  /* 手机端发布框分两行：第一行昵称 + 内容，第二行工具区 */
   .wish-input-nick {
-    width: 52px;
-    flex: 0 0 52px;
-    padding: 6px;
-    font-size: 11px;
+    width: 64px;
+    flex: 0 0 64px;
+    padding: 8px;
+    font-size: 12px;
   }
 
   .wish-input-content {
     flex: 1 1 0;
     min-width: 0;
-    padding: 6px 8px;
-    font-size: 11px;
+    padding: 8px 10px;
+    font-size: 13px;
   }
 
   .wish-char-counter {
     flex: 0 0 auto;
+    font-size: 10px;
   }
 
-  .wish-input-image {
-    order: 9;
-    flex-basis: 100%;
-    min-width: 0;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .wish-image-toggle {
-    min-height: 30px;
-    padding: 5px 8px;
-    font-size: 11px;
+  .wish-input-tools {
+    display: flex;
+    order: 5;
+    flex: 1 1 100%;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .wish-colors {
-    order: 10;
-    width: 100%;
-    justify-content: center;
+    order: 1;
+    gap: 5px;
+  }
+
+  .wish-color-dot {
+    width: 22px;
+    height: 22px;
+  }
+
+  .wish-image-toggle {
+    order: 2;
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+
+  .wish-image-field {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .wish-input-image {
+    min-width: 0;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .wish-type-btn {
+    order: 4;
+    margin-left: auto;
+  }
+
+  .wish-btn-submit {
+    order: 5;
   }
 
   .wish-type-btn,
   .wish-btn {
-    padding: 6px 10px;
-    font-size: 11px;
+    min-height: 32px;
+    padding: 6px 12px;
+    font-size: 12px;
   }
 
 }
