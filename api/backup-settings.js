@@ -66,14 +66,22 @@ async function presentSettings() {
     enabled: settings.enabled,
     recipientEmail: settings.recipientEmail,
     frequency: settings.frequency,
-    lastSentAt: settings.lastSentAt
+    lastSentAt: settings.lastSentAt,
+    logEmailEnabled: settings.logEmailEnabled,
+    editLogLimit: settings.editLogLimit,
+    adminLogLimit: settings.adminLogLimit
   };
 }
 
 async function updateSettings(req, res) {
   try {
     const body = await readJson(req);
+    const current = await loadBackupSettings();
     const frequency = FREQUENCIES.has(body.frequency) ? body.frequency : "daily";
+    const clampLimit = (value, fallback) => {
+      const number = Number(value);
+      return Number.isFinite(number) && number >= 10 ? Math.min(10000, Math.floor(number)) : fallback;
+    };
     await dbRequest("/rest/v1/backup_settings?id=eq.1", {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
@@ -81,9 +89,15 @@ async function updateSettings(req, res) {
         enabled: Boolean(body.enabled),
         recipient_email: cleanEmail(body.recipientEmail, 300),
         frequency,
+        log_email_enabled: body.logEmailEnabled === undefined ? (current.logEmailEnabled ? 1 : 0) : (body.logEmailEnabled ? 1 : 0),
+        edit_log_limit: body.editLogLimit === undefined ? current.editLogLimit : clampLimit(body.editLogLimit, current.editLogLimit),
+        admin_log_limit: body.adminLogLimit === undefined ? current.adminLogLimit : clampLimit(body.adminLogLimit, current.adminLogLimit),
         updated_at: new Date().toISOString()
       })
     });
+    try {
+      require("../lib/admin-log").logAdminAction("修改邮件备份设置");
+    } catch (error) { /* logging is best-effort */ }
     return res.status(200).json({ settings: await presentSettings() });
   } catch (error) {
     console.error(error);
@@ -98,6 +112,11 @@ async function sendNow(req, res) {
       return res.status(400).json({ error: "未知操作" });
     }
     const result = await sendBackup("manual");
+    if (result.ok) {
+      try {
+        require("../lib/admin-log").logAdminAction("手动发送备份邮件", result.recipient || "");
+      } catch (error) { /* logging is best-effort */ }
+    }
     if (!result.ok) {
       return res.status(400).json({ error: result.error || "发送失败" });
     }

@@ -1,4 +1,6 @@
 const crypto = require("crypto");
+const { logAdminAction } = require("../lib/admin-log");
+
 
 const ALLOWED_TYPES = new Set(["love", "wish", "feedback"]);
 const ALLOWED_COLORS = new Set(["green", "yellow", "purple", "pink", "blue", "orange"]);
@@ -43,6 +45,7 @@ module.exports = async function handler(req, res) {
 
   if (req.method === "GET") {
     if (req.query.verify === "true") {
+      logAdminAction("管理员登录");
       return res.status(200).json({ ok: true });
     }
 
@@ -115,6 +118,7 @@ async function updateWish(req, res) {
 
     const updatedWish = fromDatabaseRow(rows[0]);
     enrichWishUsers([updatedWish]);
+    logAdminAction("在后台修改留言", `留言 ID ${updatedWish.id}`);
     return res.status(200).json({ wish: updatedWish });
   } catch (error) {
     console.error(error);
@@ -135,6 +139,7 @@ async function deleteWish(req, res) {
       headers: { Prefer: "return=minimal" }
     });
 
+    logAdminAction("在后台删除留言", `留言 ID ${id}`);
     return res.status(200).json({ ok: true });
   } catch (error) {
     console.error(error);

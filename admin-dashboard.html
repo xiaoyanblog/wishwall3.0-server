@@ -20,6 +20,7 @@
         <button class="sidebar-menu-btn" type="button" data-panel="notificationPanel">通知管理</button>
         <button class="sidebar-menu-btn" type="button" data-panel="dataPanel">数据迁移</button>
         <button class="sidebar-menu-btn" type="button" data-panel="editLogPanel">修改记录</button>
+        <button class="sidebar-menu-btn" type="button" data-panel="adminLogPanel">后台日志</button>
         <button class="sidebar-menu-btn" type="button" data-panel="usersPanel">用户管理</button>
       </nav>
       <div class="sidebar-actions">
@@ -463,6 +464,22 @@
               </select>
             </label>
           </div>
+          <div class="setting-fields wide">
+            <label class="switch-control">
+              <input id="backupLogEmailEnabled" type="checkbox">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-text">日志满条自动邮件导出</span>
+            </label>
+            <label>
+              修改记录满多少条导出
+              <input id="backupEditLogLimit" type="number" min="10" max="10000" step="10">
+            </label>
+            <label>
+              后台日志满多少条导出
+              <input id="backupAdminLogLimit" type="number" min="10" max="10000" step="10">
+            </label>
+          </div>
+          <p>开启后，修改记录 / 后台日志达到设定条数时，系统自动把最旧的一批导出成 CSV（zip 附件）发到备份邮箱，发送成功后从数据库删除，后台只保留未导出的新记录。发送失败不会删，等下一次检查重试。</p>
           <p id="backupLastSent">上次发送：暂无记录</p>
           <div class="security-actions">
             <button id="saveBackupSettingsBtn" type="button">保存备份设置</button>
@@ -489,6 +506,21 @@
         <div class="empty-state" id="editLogEmptyState" hidden>
           <h2>还没有修改记录</h2>
           <p>等有游客在个人中心修改或删除自己的留言，这里就会出现记录。</p>
+        </div>
+      </section>
+
+      <section class="admin-panel security-panel" id="adminLogPanel">
+        <div class="inbox-heading">
+          <div>
+            <h2>后台日志</h2>
+            <p>这里记录后台的重要操作：管理员登录、修改设置、管理留言和用户、导入导出数据等。最多显示最近 200 条；达到设定条数后会自动导出到邮箱并清理旧记录（在「数据迁移」的自动邮件备份里设置）。</p>
+          </div>
+          <span class="pill-actions"><button class="quiet-btn" id="reloadAdminLogsBtn" type="button">刷新</button></span>
+        </div>
+        <div class="notification-list" id="adminLogList" aria-live="polite"></div>
+        <div class="empty-state" id="adminLogEmptyState" hidden>
+          <h2>还没有后台日志</h2>
+          <p>在后台做一次操作（比如保存设置），这里就会出现记录。</p>
         </div>
       </section>
 

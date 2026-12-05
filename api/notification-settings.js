@@ -1,4 +1,6 @@
 const crypto = require("crypto");
+const { logAdminAction } = require("../lib/admin-log");
+
 const net = require("net");
 const tls = require("tls");
 
@@ -85,6 +87,7 @@ async function updateSettings(req, res) {
       body: JSON.stringify(payload)
     });
 
+    logAdminAction("修改通知设置");
     return res.status(200).json({ settings: await loadSettings() });
   } catch (error) {
     console.error(error);

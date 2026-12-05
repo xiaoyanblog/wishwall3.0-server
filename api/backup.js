@@ -10,6 +10,8 @@
 // daily rate limit and are meaningless on a new server.
 
 const crypto = require("crypto");
+const { logAdminAction } = require("../lib/admin-log");
+
 const { request: dbRequest } = require("../lib/localdb");
 
 const WISH_COLUMNS =
@@ -62,7 +64,9 @@ module.exports = async function handler(req, res) {
 async function exportData(res) {
   try {
     const { buildBackup } = require("../lib/exporter");
-    return res.status(200).json(await buildBackup());
+    const data = await buildBackup();
+    logAdminAction("导出数据备份");
+    return res.status(200).json(data);
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "导出失败" });
@@ -119,6 +123,7 @@ async function importData(req, res) {
       });
     }
 
+    logAdminAction("导入数据", `留言 ${wishes.length} 条`);
     return res.status(200).json({
       ok: true,
       imported: { wishes: wishes.length, notificationLogs: logs.length }

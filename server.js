@@ -50,6 +50,7 @@ const API_ROUTES = {
   "/api/backup": require("./api/backup"),
   "/api/backup-settings": require("./api/backup-settings"),
   "/api/edit-logs": require("./api/edit-logs"),
+  "/api/admin-logs": require("./api/admin-logs"),
   "/api/altcha/challenge": require("./api/altcha"),
   "/api/altcha/verify": require("./api/altcha")
 };
@@ -161,4 +162,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Wish Wall listening on http://${HOST}:${PORT}`);
   require("./lib/backup-mailer").startBackupMailer();
+  require("./lib/log-rotation").startLogRotation();
 });

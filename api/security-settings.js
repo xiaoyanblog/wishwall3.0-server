@@ -1,4 +1,6 @@
 const crypto = require("crypto");
+const { logAdminAction } = require("../lib/admin-log");
+
 
 const authFailures = new Map();
 
@@ -188,6 +190,7 @@ async function updateSettings(req, res) {
       body: JSON.stringify(payload)
     });
 
+    logAdminAction("修改安全设置");
     return res.status(200).json({ settings: await loadSettings() });
   } catch (error) {
     console.error(error);

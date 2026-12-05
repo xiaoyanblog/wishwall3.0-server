@@ -3,6 +3,8 @@
 
 const crypto = require("crypto");
 const { getDb } = require("../lib/localdb");
+const { logAdminAction } = require("../lib/admin-log");
+
 
 const authFailures = new Map();
 
@@ -126,6 +128,11 @@ function userDetail(res, userId) {
   return res.status(200).json({ user: { ...mapUser(row), sessionCount }, wishes });
 }
 
+function userLabel(db, userId) {
+  const row = db.prepare("SELECT email FROM users WHERE id = ?").get(userId);
+  return row ? row.email : userId;
+}
+
 async function updateUser(req, res, userId) {
   if (!isJsonRequest(req)) {
     return res.status(415).json({ error: "Content-Type must be application/json" });
@@ -142,6 +149,7 @@ async function updateUser(req, res, userId) {
     if (body.banned) {
       db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
     }
+    logAdminAction(body.banned ? "封禁用户" : "解封用户", userLabel(db, userId));
     return res.status(200).json({ ok: true });
   }
 
@@ -165,6 +173,7 @@ async function updateUser(req, res, userId) {
   }
   const sets = Object.keys(updates).map((key) => `${key} = ?`).join(", ");
   db.prepare(`UPDATE users SET ${sets} WHERE id = ?`).run(...Object.values(updates), userId);
+  logAdminAction("编辑用户资料", userLabel(db, userId));
   return res.status(200).json({ ok: true });
 }
 
@@ -185,6 +194,7 @@ async function resetUserPassword(req, res, userId) {
   const { hashPassword } = require("../lib/users");
   db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), userId);
   db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
+  logAdminAction("重置用户密码", userLabel(db, userId));
   return res.status(200).json({ ok: true, message: "密码已重置，该用户需要用新密码重新登录" });
 }
 
@@ -195,6 +205,7 @@ function kickUser(res, userId) {
     return res.status(404).json({ error: "用户不存在" });
   }
   db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
+  logAdminAction("强制用户下线", userLabel(db, userId));
   return res.status(200).json({ ok: true, message: "该用户的所有登录已退出" });
 }
 
@@ -204,9 +215,11 @@ function deleteUser(res, userId) {
   if (!user) {
     return res.status(404).json({ error: "用户不存在" });
   }
+  const label = userLabel(db, userId);
   db.prepare("DELETE FROM wishes WHERE user_id = ?").run(userId);
   db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
   db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+  logAdminAction("删除用户", label);
   return res.status(200).json({ ok: true });
 }
 

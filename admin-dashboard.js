@@ -5,6 +5,7 @@
   const securityApiUrl = "/api/security-settings";
   const notificationApiUrl = "/api/notification-settings";
   const editLogsApiUrl = "/api/edit-logs";
+  const adminLogsApiUrl = "/api/admin-logs";
   const usersApiUrl = "/api/users";
   const loginUrl = "./admin.html";
   const tokenKey = "wishWallAdminToken";
@@ -43,6 +44,10 @@
       title: "修改记录",
       desc: "查看注册游客在个人中心修改或删除自己留言的历史，改前改后都有留痕。"
     },
+    adminLogPanel: {
+      title: "后台日志",
+      desc: "查看后台的重要操作记录：登录、改设置、管留言和用户、导入导出。"
+    },
     usersPanel: {
       title: "用户管理",
       desc: "查看注册游客账号，可以封禁或删除用户；删除用户会一并删除他名下的留言。"
@@ -74,6 +79,12 @@
       const count = await loadEditLogs();
       if (count !== null) {
         toast(`修改记录已刷新（共 ${count} 条）`);
+      }
+    });
+    on("reloadAdminLogsBtn", "click", async () => {
+      const count = await loadAdminLogs();
+      if (count !== null) {
+        toast(`后台日志已刷新（共 ${count} 条）`);
       }
     });
     on("reloadUsersBtn", "click", async () => {
@@ -193,6 +204,9 @@
 
     if (panelId === "editLogPanel") {
       loadEditLogs();
+    }
+    if (panelId === "adminLogPanel") {
+      loadAdminLogs();
     }
     if (panelId === "usersPanel") {
       loadUsers();
@@ -744,6 +758,45 @@
     empty.hidden = logs.length > 0;
   }
 
+  async function loadAdminLogs() {
+    const list = document.getElementById("adminLogList");
+    if (!list) {
+      return null;
+    }
+    try {
+      const data = await requestJson(adminLogsApiUrl);
+      renderAdminLogs(data.logs || []);
+      return (data.logs || []).length;
+    } catch (error) {
+      toast(error.message || "读取后台日志失败");
+      return null;
+    }
+  }
+
+  function renderAdminLogs(logs) {
+    const list = document.getElementById("adminLogList");
+    const empty = document.getElementById("adminLogEmptyState");
+    if (!list || !empty) {
+      return;
+    }
+    list.innerHTML = "";
+    logs.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = "notification-item";
+      row.innerHTML = `
+        <div>
+          <span class="notification-status sent">${escapeHtml(item.action || "操作")}</span>
+          ${item.detail ? `<strong>${escapeHtml(item.detail)}</strong>` : ""}
+        </div>
+        <div class="notification-meta">
+          <time>${formatDate(item.createdAt)}</time>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+    empty.hidden = logs.length > 0;
+  }
+
   let selectedUser = null;
   let selectedUserWishes = [];
 
@@ -1150,6 +1203,9 @@
       const data = await requestJson("/api/backup-settings");
       const settings = data.settings || {};
       document.getElementById("backupEmailEnabled").checked = Boolean(settings.enabled);
+      document.getElementById("backupLogEmailEnabled").checked = settings.logEmailEnabled !== false;
+      document.getElementById("backupEditLogLimit").value = settings.editLogLimit || 200;
+      document.getElementById("backupAdminLogLimit").value = settings.adminLogLimit || 500;
       document.getElementById("backupRecipientEmail").value = settings.recipientEmail || "";
       document.getElementById("backupFrequency").value = settings.frequency || "daily";
       document.getElementById("backupLastSent").textContent = settings.lastSentAt
@@ -1168,7 +1224,10 @@
         body: JSON.stringify({
           enabled: document.getElementById("backupEmailEnabled").checked,
           recipientEmail: document.getElementById("backupRecipientEmail").value,
-          frequency: document.getElementById("backupFrequency").value
+          frequency: document.getElementById("backupFrequency").value,
+          logEmailEnabled: document.getElementById("backupLogEmailEnabled").checked,
+          editLogLimit: Number(document.getElementById("backupEditLogLimit").value || 200),
+          adminLogLimit: Number(document.getElementById("backupAdminLogLimit").value || 500)
         })
       });
       resultEl.textContent = data.settings && data.settings.enabled
