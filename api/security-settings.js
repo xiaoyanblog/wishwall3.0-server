@@ -94,18 +94,48 @@ async function getAdminSettings(res) {
 async function updateSettings(req, res) {
   try {
     const body = await readJson(req);
+    const provider = body.captchaProvider === "recaptcha" ? "recaptcha" : "hcaptcha";
+    const current = await loadSettings();
+    const bodyProfiles = body.captchaProfiles && typeof body.captchaProfiles === "object" ? body.captchaProfiles : null;
+    const profiles = {
+      hcaptcha: {
+        site_key: cleanText(bodyProfiles?.hcaptcha?.siteKey ?? current.captchaProfiles.hcaptcha.siteKey, 300),
+        secret: cleanText(bodyProfiles?.hcaptcha?.secret ?? current.captchaProfiles.hcaptcha.secret, 500),
+        verify_url: cleanUrl(bodyProfiles?.hcaptcha?.verifyUrl ?? current.captchaProfiles.hcaptcha.verifyUrl, 500)
+      },
+      recaptcha: {
+        site_key: cleanText(bodyProfiles?.recaptcha?.siteKey ?? current.captchaProfiles.recaptcha.siteKey, 300),
+        secret: cleanText(bodyProfiles?.recaptcha?.secret ?? current.captchaProfiles.recaptcha.secret, 500),
+        verify_url: cleanUrl(bodyProfiles?.recaptcha?.verifyUrl ?? current.captchaProfiles.recaptcha.verifyUrl, 500)
+      }
+    };
+
+    // Legacy callers that only send the shared fields fill the active profile.
+    if (!bodyProfiles && body.captchaSiteKey !== undefined) {
+      profiles[provider].site_key = cleanText(body.captchaSiteKey, 300);
+      profiles[provider].secret = cleanText(body.captchaSecret, 500);
+      profiles[provider].verify_url = cleanUrl(body.captchaVerifyUrl, 500);
+    }
+
+    const active = profiles[provider];
     const payload = {
       record_ip: Boolean(body.recordIp),
       daily_limit_enabled: Boolean(body.dailyLimitEnabled),
       daily_limit_count: clampNumber(Number(body.dailyLimitCount || 5), 1, 1000),
       captcha_enabled: Boolean(body.captchaEnabled),
       admin_captcha_enabled: Boolean(body.adminCaptchaEnabled),
-      captcha_site_key: cleanText(body.captchaSiteKey, 300),
-      captcha_secret: cleanText(body.captchaSecret, 500),
-      captcha_verify_url: cleanUrl(body.captchaVerifyUrl, 500),
+      captcha_site_key: active.site_key,
+      captcha_secret: active.secret,
+      captcha_verify_url: active.verify_url,
+      hcaptcha_site_key: profiles.hcaptcha.site_key,
+      hcaptcha_secret: profiles.hcaptcha.secret,
+      hcaptcha_verify_url: profiles.hcaptcha.verify_url,
+      recaptcha_site_key: profiles.recaptcha.site_key,
+      recaptcha_secret: profiles.recaptcha.secret,
+      recaptcha_verify_url: profiles.recaptcha.verify_url,
       captcha_help: cleanText(body.captchaHelp, 300),
       require_login_to_post: Boolean(body.requireLoginToPost),
-      captcha_provider: body.captchaProvider === "recaptcha" ? "recaptcha" : "hcaptcha",
+      captcha_provider: provider,
       recaptcha_version: body.recaptchaVersion === "v3" ? "v3" : "v2",
       recaptcha_china: Boolean(body.recaptchaChina),
       recaptcha_threshold: clampThreshold(body.recaptchaThreshold),
@@ -126,7 +156,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -142,6 +172,18 @@ async function loadSettings() {
     captchaSiteKey: row.captcha_site_key || "",
     captchaSecret: row.captcha_secret || "",
     captchaVerifyUrl: row.captcha_verify_url || "",
+    captchaProfiles: {
+      hcaptcha: {
+        siteKey: row.hcaptcha_site_key || "",
+        secret: row.hcaptcha_secret || "",
+        verifyUrl: row.hcaptcha_verify_url || ""
+      },
+      recaptcha: {
+        siteKey: row.recaptcha_site_key || "",
+        secret: row.recaptcha_secret || "",
+        verifyUrl: row.recaptcha_verify_url || ""
+      }
+    },
     captchaHelp: row.captcha_help || "",
     requireLoginToPost: Boolean(row.require_login_to_post),
     captchaProvider: row.captcha_provider === "recaptcha" ? "recaptcha" : "hcaptcha",
@@ -162,6 +204,10 @@ function defaultSettings() {
     captchaSiteKey: "",
     captchaSecret: "",
     captchaVerifyUrl: "",
+    captchaProfiles: {
+      hcaptcha: { siteKey: "", secret: "", verifyUrl: "" },
+      recaptcha: { siteKey: "", secret: "", verifyUrl: "" }
+    },
     captchaHelp: "",
     requireLoginToPost: false,
     captchaProvider: "hcaptcha",

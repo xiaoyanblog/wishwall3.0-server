@@ -106,11 +106,18 @@
     on("statusFilter", "change", renderWishes);
   }
 
-  function updateRecaptchaOptionsVisibility() {
+  function updateProviderFields() {
     const provider = document.getElementById("captchaProvider");
-    const box = document.getElementById("recaptchaOptions");
-    if (provider && box) {
-      box.hidden = provider.value !== "recaptcha";
+    const hcaptchaBox = document.getElementById("hcaptchaFields");
+    const recaptchaBox = document.getElementById("recaptchaFields");
+    if (!provider) {
+      return;
+    }
+    if (hcaptchaBox) {
+      hcaptchaBox.hidden = provider.value !== "hcaptcha";
+    }
+    if (recaptchaBox) {
+      recaptchaBox.hidden = provider.value !== "recaptcha";
     }
   }
 
@@ -125,7 +132,7 @@
       await saveSecuritySettings();
     });
     on("reloadSecurityBtn", "click", loadSecuritySettings);
-    on("captchaProvider", "change", updateRecaptchaOptionsVisibility);
+    on("captchaProvider", "change", updateProviderFields);
   }
 
   function bindNotificationForm() {
@@ -458,9 +465,18 @@
       recaptchaVersion: document.getElementById("recaptchaVersion").value,
       recaptchaChina: document.getElementById("recaptchaChina").checked,
       recaptchaThreshold: document.getElementById("recaptchaThreshold").value,
-      captchaSiteKey: document.getElementById("captchaSiteKey").value,
-      captchaSecret: document.getElementById("captchaSecret").value,
-      captchaVerifyUrl: document.getElementById("captchaVerifyUrl").value,
+      captchaProfiles: {
+        hcaptcha: {
+          siteKey: document.getElementById("hcaptchaSiteKey").value,
+          secret: document.getElementById("hcaptchaSecret").value,
+          verifyUrl: document.getElementById("hcaptchaVerifyUrl").value
+        },
+        recaptcha: {
+          siteKey: document.getElementById("recaptchaSiteKey").value,
+          secret: document.getElementById("recaptchaSecret").value,
+          verifyUrl: document.getElementById("recaptchaVerifyUrl").value
+        }
+      },
       captchaHelp: document.getElementById("captchaHelp").value
     };
 
@@ -494,10 +510,25 @@
     setValue("recaptchaVersion", settings.recaptchaVersion || "v2");
     setChecked("recaptchaChina", settings.recaptchaChina);
     setValue("recaptchaThreshold", settings.recaptchaThreshold ?? 0.5);
-    updateRecaptchaOptionsVisibility();
-    setValue("captchaSiteKey", settings.captchaSiteKey || "");
-    setValue("captchaSecret", settings.captchaSecret || "");
-    setValue("captchaVerifyUrl", settings.captchaVerifyUrl || "");
+    updateProviderFields();
+    const profiles = settings.captchaProfiles || {};
+    const legacyProfile = {
+      siteKey: settings.captchaSiteKey || "",
+      secret: settings.captchaSecret || "",
+      verifyUrl: settings.captchaVerifyUrl || ""
+    };
+    const hcaptchaProfile = profiles.hcaptcha && (profiles.hcaptcha.siteKey || profiles.hcaptcha.secret)
+      ? profiles.hcaptcha
+      : (settings.captchaProvider === "hcaptcha" ? legacyProfile : (profiles.hcaptcha || {}));
+    const recaptchaProfile = profiles.recaptcha && (profiles.recaptcha.siteKey || profiles.recaptcha.secret)
+      ? profiles.recaptcha
+      : (settings.captchaProvider === "recaptcha" ? legacyProfile : (profiles.recaptcha || {}));
+    setValue("hcaptchaSiteKey", hcaptchaProfile.siteKey || "");
+    setValue("hcaptchaSecret", hcaptchaProfile.secret || "");
+    setValue("hcaptchaVerifyUrl", hcaptchaProfile.verifyUrl || "");
+    setValue("recaptchaSiteKey", recaptchaProfile.siteKey || "");
+    setValue("recaptchaSecret", recaptchaProfile.secret || "");
+    setValue("recaptchaVerifyUrl", recaptchaProfile.verifyUrl || "");
     setValue("captchaHelp", settings.captchaHelp || "");
   }
 

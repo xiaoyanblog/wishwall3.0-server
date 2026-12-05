@@ -616,6 +616,19 @@ label {
   grid-column: 1 / -1;
 }
 
+.provider-fields {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: rgba(39, 168, 186, 0.04);
+}
+
+.provider-fields[hidden] {
+  display: none;
+}
+
 .switch-control {
   --switch-w: 54px;
   --switch-h: 30px;
