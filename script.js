@@ -668,6 +668,7 @@
       }
     } catch (error) {
       console.error(error);
+      hint.textContent = "验证码加载失败，请稍后再试（检查网络或 Site Key 配置）。";
       toast("验证码加载失败，请稍后再试");
     }
   }
@@ -704,25 +705,38 @@
 
   function renderRecaptchaV2() {
     const container = document.getElementById("captchaWidget");
-
-    if (captchaWidgetId !== null && captchaRenderedWith === "recaptcha") {
-      window.grecaptcha.reset(captchaWidgetId);
-      return;
+    if (!window.grecaptcha || typeof window.grecaptcha.ready !== "function") {
+      throw new Error("reCAPTCHA API not ready");
     }
-
-    captchaWidgetId = window.grecaptcha.render(container, {
-      sitekey: securitySettings.captchaSiteKey,
-      callback: (token) => {
-        submitWish(token);
-      },
-      "expired-callback": () => {
-        toast("验证码已过期，请重新验证");
-      },
-      "error-callback": () => {
-        toast("验证码验证出错，请重试");
+    // api.js "onload" fires before the API is fully initialized; render
+    // must wait for grecaptcha.ready or it throws and leaves a blank box.
+    window.grecaptcha.ready(() => {
+      try {
+        if (captchaWidgetId !== null && captchaRenderedWith === "recaptcha") {
+          window.grecaptcha.reset(captchaWidgetId);
+          return;
+        }
+        captchaWidgetId = window.grecaptcha.render(container, {
+          sitekey: securitySettings.captchaSiteKey,
+          callback: (token) => {
+            submitWish(token);
+          },
+          "expired-callback": () => {
+            toast("验证码已过期，请重新验证");
+          },
+          "error-callback": () => {
+            toast("验证码验证出错，请重试");
+          }
+        });
+        captchaRenderedWith = "recaptcha";
+      } catch (error) {
+        console.error(error);
+        const hint = document.getElementById("captchaDialogHint");
+        if (hint) {
+          hint.textContent = "验证码加载失败，请检查 Site Key 是否为 v2 版本，或刷新页面重试。";
+        }
       }
     });
-    captchaRenderedWith = "recaptcha";
   }
 
   async function runRecaptchaV3() {
