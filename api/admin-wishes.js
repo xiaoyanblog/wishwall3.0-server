@@ -199,7 +199,7 @@ async function loadSecuritySettings() {
     captchaSiteKey: row.captcha_site_key || "",
     captchaSecret: row.captcha_secret || "",
     captchaVerifyUrl: row.captcha_verify_url || "",
-    captchaProvider: row.captcha_provider === "recaptcha" ? "recaptcha" : "hcaptcha",
+    captchaProvider: row.captcha_provider === "recaptcha" || row.captcha_provider === "altcha" ? row.captcha_provider : "hcaptcha",
     recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
     recaptchaChina: Boolean(row.recaptcha_china),
     recaptchaThreshold: Number.isFinite(Number(row.recaptcha_threshold)) ? Number(row.recaptcha_threshold) : 0.5
@@ -232,6 +232,14 @@ function effectiveCaptchaVerifyUrl(settings) {
 }
 
 async function verifyCaptcha({ token, settings, ip }) {
+  if (settings.captchaProvider === "altcha") {
+    if (!token) {
+      return false;
+    }
+    const { verifyAltchaPayload } = require("../lib/altcha");
+    return verifyAltchaPayload(token);
+  }
+
   if (!token || !settings.captchaSecret) {
     return false;
   }

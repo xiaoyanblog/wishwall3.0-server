@@ -638,6 +638,13 @@ label {
   display: none;
 }
 
+.provider-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
 .switch-control {
   --switch-w: 54px;
   --switch-h: 30px;

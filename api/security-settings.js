@@ -94,7 +94,7 @@ async function getAdminSettings(res) {
 async function updateSettings(req, res) {
   try {
     const body = await readJson(req);
-    const provider = body.captchaProvider === "recaptcha" ? "recaptcha" : "hcaptcha";
+    const provider = parseProvider(body.captchaProvider);
     const current = await loadSettings();
     const version = body.recaptchaVersion === "v3" ? "v3" : "v2";
     const bodyProfiles = body.captchaProfiles && typeof body.captchaProfiles === "object" ? body.captchaProfiles : null;
@@ -132,7 +132,11 @@ async function updateSettings(req, res) {
     }
 
     const activeRecaptcha = version === "v3" ? profiles.recaptchaV3 : profiles.recaptchaV2;
-    const active = provider === "recaptcha" ? activeRecaptcha : profiles.hcaptcha;
+    const active = provider === "recaptcha"
+      ? activeRecaptcha
+      : provider === "altcha"
+        ? { site_key: "", secret: "", verify_url: "" }
+        : profiles.hcaptcha;
     const payload = {
       record_ip: Boolean(body.recordIp),
       daily_limit_enabled: Boolean(body.dailyLimitEnabled),
@@ -154,6 +158,7 @@ async function updateSettings(req, res) {
       recaptcha_v3_site_key: profiles.recaptchaV3.site_key,
       recaptcha_v3_secret: profiles.recaptchaV3.secret,
       recaptcha_v3_verify_url: profiles.recaptchaV3.verify_url,
+      altcha_secret: cleanText(body.altchaSecret, 200) || current.altchaSecret || "",
       captcha_help: cleanText(body.captchaHelp, 300),
       require_login_to_post: Boolean(body.requireLoginToPost),
       captcha_provider: provider,
@@ -177,7 +182,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -217,12 +222,17 @@ async function loadSettings() {
     },
     captchaHelp: row.captcha_help || "",
     requireLoginToPost: Boolean(row.require_login_to_post),
-    captchaProvider: row.captcha_provider === "recaptcha" ? "recaptcha" : "hcaptcha",
+    captchaProvider: parseProvider(row.captcha_provider),
+    altchaSecret: row.altcha_secret || "",
     recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
     recaptchaChina: Boolean(row.recaptcha_china),
     recaptchaThreshold: clampThreshold(row.recaptcha_threshold),
     updatedAt: row.updated_at || ""
   };
+}
+
+function parseProvider(value) {
+  return value === "recaptcha" || value === "altcha" ? value : "hcaptcha";
 }
 
 function defaultSettings() {
@@ -244,6 +254,7 @@ function defaultSettings() {
     captchaHelp: "",
     requireLoginToPost: false,
     captchaProvider: "hcaptcha",
+    altchaSecret: "",
     recaptchaVersion: "v2",
     recaptchaChina: false,
     recaptchaThreshold: 0.5,

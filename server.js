@@ -20,7 +20,7 @@ const HOST = process.env.HOST || "127.0.0.1";
 
 const SECURITY_HEADERS = {
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' https:; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.recaptcha.net; frame-src https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+    "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' https:; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.recaptcha.net; frame-src https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
@@ -49,7 +49,8 @@ const API_ROUTES = {
   "/api/notification-settings": require("./api/notification-settings"),
   "/api/backup": require("./api/backup"),
   "/api/backup-settings": require("./api/backup-settings"),
-  "/api/edit-logs": require("./api/edit-logs")
+  "/api/edit-logs": require("./api/edit-logs"),
+  "/api/altcha/challenge": require("./api/altcha")
 };
 const authHandler = require("./api/auth");
 const usersHandler = require("./api/users");

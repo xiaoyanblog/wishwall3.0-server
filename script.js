@@ -648,7 +648,7 @@
   }
 
   async function showCaptchaDialog() {
-    if (!securitySettings.captchaSiteKey) {
+    if (securitySettings.captchaProvider !== "altcha" && !securitySettings.captchaSiteKey) {
       toast("验证码未配置 Site Key");
       return;
     }
@@ -659,7 +659,10 @@
     dialog.hidden = false;
 
     try {
-      if (securitySettings.captchaProvider === "recaptcha") {
+      if (securitySettings.captchaProvider === "altcha") {
+        await loadAltchaWidget();
+        renderAltcha();
+      } else if (securitySettings.captchaProvider === "recaptcha") {
         await loadRecaptchaScript("explicit");
         renderRecaptchaV2();
       } else {
@@ -671,6 +674,50 @@
       hint.textContent = "验证码加载失败，请稍后再试（检查网络或 Site Key 配置）。";
       toast("验证码加载失败，请稍后再试");
     }
+  }
+
+  let altchaScriptLoading = null;
+
+  function loadAltchaWidget() {
+    if (window.customElements && window.customElements.get("altcha-widget")) {
+      return Promise.resolve();
+    }
+    if (altchaScriptLoading) {
+      return altchaScriptLoading;
+    }
+    altchaScriptLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = "/altcha-widget.js";
+      script.onload = () => {
+        if (window.customElements && window.customElements.get("altcha-widget")) {
+          resolve();
+        } else {
+          window.customElements.whenDefined("altcha-widget").then(resolve, reject);
+        }
+      };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+    return altchaScriptLoading;
+  }
+
+  function renderAltcha() {
+    const container = document.getElementById("captchaWidget");
+    container.innerHTML = "";
+    const widget = document.createElement("altcha-widget");
+    widget.setAttribute("challenge", "/api/altcha/challenge");
+    widget.setAttribute("language", "zh-cn");
+    widget.setAttribute("auto", "onload");
+    widget.setAttribute("hidefooter", "");
+    widget.addEventListener("statechange", (event) => {
+      if (event.detail && event.detail.state === "verified" && event.detail.payload) {
+        submitWish(event.detail.payload);
+      } else if (event.detail && event.detail.state === "error") {
+        toast("验证失败，请重试");
+      }
+    });
+    container.appendChild(widget);
   }
 
   function recaptchaDomain() {

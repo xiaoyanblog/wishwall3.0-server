@@ -162,6 +162,7 @@
                 <select id="captchaProvider">
                   <option value="hcaptcha">hCaptcha</option>
                   <option value="recaptcha">Google reCAPTCHA</option>
+                  <option value="altcha">ALTCHA（自托管 · 国内可直连）</option>
                 </select>
               </label>
 
@@ -227,6 +228,14 @@
                     <input id="recaptchaV3VerifyUrl" placeholder="留空自动：官方地址（大陆优化时走 recaptcha.net）">
                   </label>
                 </div>
+              </div>
+
+              <div class="provider-fields" id="altchaFields" hidden>
+                <p class="provider-note">ALTCHA 完全运行在本站服务器上：访客浏览器自动完成一道计算题（约 1-3 秒），无需注册、无 Key、国内网络可直连。</p>
+                <label>
+                  HMAC 密钥（留空将自动生成）
+                  <input id="altchaSecret" type="password" placeholder="系统自动生成，一般不用改">
+                </label>
               </div>
 
               <label>

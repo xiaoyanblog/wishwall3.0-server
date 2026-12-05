@@ -119,6 +119,10 @@
     if (recaptchaBox) {
       recaptchaBox.hidden = provider.value !== "recaptcha";
     }
+    const altchaBox = document.getElementById("altchaFields");
+    if (altchaBox) {
+      altchaBox.hidden = provider.value !== "altcha";
+    }
     updateRecaptchaVersionFields();
   }
 
@@ -499,6 +503,7 @@
           verifyUrl: document.getElementById("recaptchaV3VerifyUrl").value
         }
       },
+      altchaSecret: document.getElementById("altchaSecret").value,
       captchaHelp: document.getElementById("captchaHelp").value
     };
 
@@ -559,6 +564,7 @@
     setValue("recaptchaV3Secret", v3Profile.secret || "");
     setValue("recaptchaV3VerifyUrl", v3Profile.verifyUrl || "");
     updateRecaptchaVersionFields();
+    setValue("altchaSecret", settings.altchaSecret || "");
     setValue("captchaHelp", settings.captchaHelp || "");
   }
 

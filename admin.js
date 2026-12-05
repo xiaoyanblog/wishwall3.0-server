@@ -8,6 +8,7 @@
 
   let securitySettings = {
     adminCaptchaEnabled: false,
+    captchaProvider: "hcaptcha",
     captchaSiteKey: "",
     captchaHelp: ""
   };
@@ -94,7 +95,7 @@
     const captcha = document.getElementById("loginCaptcha");
     const hint = document.getElementById("loginCaptchaHint");
 
-    if (!securitySettings.captchaSiteKey) {
+    if (securitySettings.captchaProvider !== "altcha" && !securitySettings.captchaSiteKey) {
       showError("验证码 Site Key 尚未配置");
       return;
     }
@@ -103,12 +104,70 @@
     hint.textContent = securitySettings.captchaHelp || "请先完成验证码";
 
     try {
-      await loadHCaptcha();
-      renderHCaptcha();
+      if (securitySettings.captchaProvider === "altcha") {
+        await loadAltchaWidget();
+        renderAltcha(hint);
+      } else {
+        await loadHCaptcha();
+        renderHCaptcha();
+      }
     } catch (error) {
       console.error(error);
       showError("验证码加载失败，请稍后再试");
     }
+  }
+
+  let altchaScriptLoading = null;
+
+  function loadAltchaWidget() {
+    if (window.customElements && window.customElements.get("altcha-widget")) {
+      return Promise.resolve();
+    }
+
+    if (altchaScriptLoading) {
+      return altchaScriptLoading;
+    }
+
+    altchaScriptLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = "/altcha-widget.js";
+      script.onload = () => {
+        if (window.customElements && window.customElements.get("altcha-widget")) {
+          resolve();
+        } else {
+          window.customElements.whenDefined("altcha-widget").then(resolve, reject);
+        }
+      };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+
+    return altchaScriptLoading;
+  }
+
+  function renderAltcha(hint) {
+    const container = document.getElementById("loginCaptchaWidget");
+    container.innerHTML = "";
+    captchaResponseToken = "";
+
+    const widget = document.createElement("altcha-widget");
+    widget.setAttribute("challenge", "/api/altcha/challenge");
+    widget.setAttribute("language", "zh-cn");
+    widget.setAttribute("auto", "onload");
+    widget.setAttribute("hidefooter", "");
+    widget.addEventListener("statechange", (event) => {
+      if (event.detail && event.detail.state === "verified" && event.detail.payload) {
+        captchaResponseToken = event.detail.payload;
+        if (hint) {
+          hint.textContent = "验证完成，请点击「进入后台」";
+        }
+        clearError();
+      } else if (event.detail && event.detail.state === "error") {
+        showError("验证失败，请重试");
+      }
+    });
+    container.appendChild(widget);
   }
 
   function loadHCaptcha() {
@@ -161,6 +220,19 @@
 
   function resetCaptchaWidget() {
     captchaResponseToken = "";
+
+    if (securitySettings.captchaProvider === "altcha") {
+      const captchaBox = document.getElementById("loginCaptcha");
+      if (!captchaBox || captchaBox.hidden) {
+        return;
+      }
+      const hint = document.getElementById("loginCaptchaHint");
+      if (hint) {
+        hint.textContent = securitySettings.captchaHelp || "请先完成验证码";
+      }
+      renderAltcha(hint);
+      return;
+    }
 
     if (window.hcaptcha && captchaWidgetId !== null) {
       window.hcaptcha.reset(captchaWidgetId);
