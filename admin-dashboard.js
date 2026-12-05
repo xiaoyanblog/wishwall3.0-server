@@ -42,6 +42,10 @@
     usersPanel: {
       title: "用户管理",
       desc: "查看注册游客账号，可以封禁或删除用户；删除用户会一并删除他名下的留言。"
+    },
+    userDetailPanel: {
+      title: "用户详情",
+      desc: "这个用户的账号信息、全部留言和可执行的操作。"
     }
   };
 
@@ -63,7 +67,10 @@
     bindDataPanel();
     bindUserDetail();
     on("reloadEditLogsBtn", "click", loadEditLogs);
-    on("reloadUsersBtn", "click", loadUsers);
+    on("reloadUsersBtn", "click", async () => {
+      await loadUsers();
+      toast("用户列表已刷新");
+    });
     loadWishes();
     loadSecuritySettings();
     loadNotificationSettings();
@@ -575,19 +582,36 @@
       selectedUser = data.user;
       selectedUserWishes = data.wishes || [];
       renderUserDetail();
-      document.getElementById("userDetail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      showUserDetailPanel();
     } catch (error) {
       toast(error.message || "读取用户详情失败");
     }
   }
 
+  function showUserDetailPanel() {
+    document.querySelectorAll(".sidebar-menu-btn").forEach((button) => {
+      button.classList.toggle("active", button.dataset.panel === "usersPanel");
+    });
+    document.querySelectorAll(".admin-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === "userDetailPanel");
+    });
+    const text = panelText.userDetailPanel;
+    document.getElementById("panelTitle").textContent = text.title;
+    document.getElementById("panelDesc").textContent = text.desc;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function backToUserList() {
+    selectedUser = null;
+    showPanel("usersPanel");
+    loadUsers();
+  }
+
   function renderUserDetail() {
-    const panel = document.getElementById("userDetail");
-    if (!panel || !selectedUser) {
+    if (!selectedUser) {
       return;
     }
     const user = selectedUser;
-    panel.hidden = false;
     document.getElementById("userDetailTitle").textContent = `用户详情 · ${user.nickname || user.email}`;
     document.getElementById("userDetailSub").textContent = user.banned
       ? "该用户已被封禁，无法登录。"
@@ -651,7 +675,7 @@
       row.appendChild(info);
 
       const actions = document.createElement("div");
-      actions.className = "notification-meta user-actions";
+      actions.className = "notification-meta user-actions pill-actions";
       const toggleBtn = document.createElement("button");
       toggleBtn.type = "button";
       toggleBtn.className = "quiet-btn";
@@ -704,13 +728,7 @@
   }
 
   function bindUserDetail() {
-    on("closeUserDetailBtn", "click", () => {
-      const panel = document.getElementById("userDetail");
-      if (panel) {
-        panel.hidden = true;
-      }
-      selectedUser = null;
-    });
+    on("backToUsersBtn", "click", backToUserList);
     on("userSearchInput", "input", () => {
       window.clearTimeout(bindUserDetail._t);
       bindUserDetail._t = window.setTimeout(loadUsers, 300);
@@ -796,12 +814,7 @@
       try {
         await requestJson(`${usersApiUrl}/${selectedUser.id}`, { method: "DELETE" });
         toast("用户已删除");
-        selectedUser = null;
-        const panel = document.getElementById("userDetail");
-        if (panel) {
-          panel.hidden = true;
-        }
-        loadUsers();
+        backToUserList();
         loadWishes();
       } catch (error) {
         toast(error.message || "删除失败");

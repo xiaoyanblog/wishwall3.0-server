@@ -182,7 +182,8 @@ h1 {
 .login-form button,
 .filters button,
 .security-actions button,
-.card-actions button {
+.card-actions button,
+.pill-actions button {
   position: relative;
   z-index: 1;
   border: 0;
@@ -192,6 +193,23 @@ h1 {
   text-decoration: none;
   font-weight: 700;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.pill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.pill-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.pill-actions .danger-btn {
+  background: rgba(201, 75, 75, 0.12);
+  color: var(--danger);
 }
 
 .home-link {
@@ -217,9 +235,18 @@ h1 {
 .login-form button:hover,
 .filters button:hover,
 .security-actions button:hover,
-.card-actions button:hover {
+.card-actions button:hover,
+.pill-actions button:hover {
   background: var(--accent-dark);
   transform: translateY(-1px);
+}
+
+.pill-actions button.quiet-btn:hover {
+  background: rgba(36, 50, 53, 0.2);
+}
+
+.pill-actions button.danger-btn:hover {
+  background: rgba(201, 75, 75, 0.22);
 }
 
 .logout-btn:hover {
