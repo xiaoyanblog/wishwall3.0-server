@@ -58,6 +58,7 @@ async function getPublicSettings(res) {
         dailyLimitEnabled: settings.dailyLimitEnabled,
         dailyLimitCount: settings.dailyLimitCount,
         requireLoginToPost: settings.requireLoginToPost,
+        captchaActions: settings.captchaActions,
         captchaProvider: settings.captchaProvider,
         recaptchaVersion: settings.recaptchaVersion,
         recaptchaChina: settings.recaptchaChina
@@ -74,6 +75,7 @@ async function getPublicSettings(res) {
         dailyLimitEnabled: false,
         dailyLimitCount: 5,
         requireLoginToPost: false,
+        captchaActions: { postAnon: true, postUser: true, login: false, register: false, forgot: false, sendCode: false },
         captchaProvider: "hcaptcha",
         recaptchaVersion: "v2",
         recaptchaChina: false
@@ -159,6 +161,13 @@ async function updateSettings(req, res) {
       recaptcha_v3_secret: profiles.recaptchaV3.secret,
       recaptcha_v3_verify_url: profiles.recaptchaV3.verify_url,
       altcha_secret: cleanText(body.altchaSecret, 200) || current.altchaSecret || "",
+      altcha_code_enabled: body.altchaCodeEnabled === undefined ? (current.altchaCodeEnabled ? 1 : 0) : (body.altchaCodeEnabled ? 1 : 0),
+      captcha_on_post_anon: actionFlag(body, current, "postAnon"),
+      captcha_on_post_user: actionFlag(body, current, "postUser"),
+      captcha_on_login: actionFlag(body, current, "login"),
+      captcha_on_register: actionFlag(body, current, "register"),
+      captcha_on_forgot: actionFlag(body, current, "forgot"),
+      captcha_on_send_code: actionFlag(body, current, "sendCode"),
       captcha_help: cleanText(body.captchaHelp, 300),
       require_login_to_post: Boolean(body.requireLoginToPost),
       captcha_provider: provider,
@@ -182,7 +191,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,altcha_code_enabled,captcha_on_post_anon,captcha_on_post_user,captcha_on_login,captcha_on_register,captcha_on_forgot,captcha_on_send_code,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -224,11 +233,28 @@ async function loadSettings() {
     requireLoginToPost: Boolean(row.require_login_to_post),
     captchaProvider: parseProvider(row.captcha_provider),
     altchaSecret: row.altcha_secret || "",
+    altchaCodeEnabled: Number(row.altcha_code_enabled ?? 1) !== 0,
+    captchaActions: {
+      postAnon: Number(row.captcha_on_post_anon ?? 1) !== 0,
+      postUser: Number(row.captcha_on_post_user ?? 1) !== 0,
+      login: Number(row.captcha_on_login ?? 0) !== 0,
+      register: Number(row.captcha_on_register ?? 0) !== 0,
+      forgot: Number(row.captcha_on_forgot ?? 0) !== 0,
+      sendCode: Number(row.captcha_on_send_code ?? 0) !== 0
+    },
     recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
     recaptchaChina: Boolean(row.recaptcha_china),
     recaptchaThreshold: clampThreshold(row.recaptcha_threshold),
     updatedAt: row.updated_at || ""
   };
+}
+
+function actionFlag(body, current, key) {
+  const incoming = body.captchaActions && typeof body.captchaActions === "object" ? body.captchaActions[key] : undefined;
+  if (incoming !== undefined) {
+    return incoming ? 1 : 0;
+  }
+  return current.captchaActions && current.captchaActions[key] ? 1 : 0;
 }
 
 function parseProvider(value) {
@@ -255,6 +281,8 @@ function defaultSettings() {
     requireLoginToPost: false,
     captchaProvider: "hcaptcha",
     altchaSecret: "",
+    altchaCodeEnabled: true,
+    captchaActions: { postAnon: true, postUser: true, login: false, register: false, forgot: false, sendCode: false },
     recaptchaVersion: "v2",
     recaptchaChina: false,
     recaptchaThreshold: 0.5,

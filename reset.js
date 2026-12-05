@@ -17,6 +17,21 @@
     return data;
   }
 
+  if (window.WishCaptcha) {
+    WishCaptcha.init("forgot", document.getElementById("captchaSlot")).catch(function () {});
+  }
+
+  async function captchaTokenFor(act) {
+    if (!window.WishCaptcha || !WishCaptcha.isRequired(act)) {
+      return "";
+    }
+    var value = await WishCaptcha.getToken(act);
+    if (!value) {
+      throw new Error("请先完成验证码");
+    }
+    return value;
+  }
+
   var sendCodeBtn = document.getElementById("resetSendCodeBtn");
   var countdown = 0;
   var timer = null;
@@ -39,7 +54,8 @@
     sendCodeBtn.disabled = true;
     sendCodeBtn.textContent = "发送中...";
     try {
-      var data = await postJson("./api/auth/forgot-password", { email: email });
+      var data = await postJson("./api/auth/forgot-password", { email: email, captchaToken: await captchaTokenFor("forgot") });
+      if (window.WishCaptcha) { WishCaptcha.reset(); }
       okEl.textContent = data.message || "验证码已发送，请查收邮箱";
       okEl.hidden = false;
       countdown = 60;
@@ -61,6 +77,7 @@
     btn.textContent = "重置中...";
     try {
       var data = await postJson("./api/auth/reset-password", {
+        captchaToken: await captchaTokenFor("forgot"),
         email: document.getElementById("resetEmail").value.trim(),
         code: document.getElementById("resetCode").value.trim(),
         newPassword: document.getElementById("resetPassword").value

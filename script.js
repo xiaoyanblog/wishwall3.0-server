@@ -585,7 +585,11 @@
       return;
     }
 
-    if (securitySettings.captchaEnabled && !captchaToken) {
+    var captchaActions = securitySettings.captchaActions || {};
+    var isLoggedInPoster = Boolean(window.localStorage.getItem("wishwall_user_token"));
+    var postCaptchaNeeded = securitySettings.captchaEnabled && (isLoggedInPoster ? captchaActions.postUser !== false : captchaActions.postAnon !== false);
+
+    if (postCaptchaNeeded && !captchaToken) {
       if (securitySettings.captchaProvider === "recaptcha" && securitySettings.recaptchaVersion === "v3") {
         runRecaptchaV3();
       } else {
@@ -707,6 +711,7 @@
     container.innerHTML = "";
     const widget = document.createElement("altcha-widget");
     widget.setAttribute("challenge", "/api/altcha/challenge");
+    widget.setAttribute("configuration", JSON.stringify({ verifyUrl: "/api/altcha/verify" }));
     widget.setAttribute("language", "zh-cn");
     widget.setAttribute("auto", "onload");
     widget.setAttribute("hidefooter", "");

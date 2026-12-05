@@ -152,6 +152,39 @@
                 <span class="switch-track" aria-hidden="true"></span>
                 <span class="switch-text">开启验证码</span>
               </label>
+              <div class="provider-fields">
+                <p class="provider-note">在以下操作时要求完成验证码（需先开启上方总开关）：</p>
+                <label class="switch-control">
+                  <input id="capActPostAnon" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">写便签（未登录）</span>
+                </label>
+                <label class="switch-control">
+                  <input id="capActPostUser" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">写便签（已登录）</span>
+                </label>
+                <label class="switch-control">
+                  <input id="capActLogin" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">用户登录</span>
+                </label>
+                <label class="switch-control">
+                  <input id="capActRegister" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">用户注册</span>
+                </label>
+                <label class="switch-control">
+                  <input id="capActForgot" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">找回密码</span>
+                </label>
+                <label class="switch-control">
+                  <input id="capActSendCode" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">发送邮件验证码（注册时）</span>
+                </label>
+              </div>
               <label class="switch-control">
                 <input id="adminCaptchaEnabled" type="checkbox">
                 <span class="switch-track" aria-hidden="true"></span>
@@ -235,6 +268,11 @@
                 <label>
                   HMAC 密钥（留空将自动生成）
                   <input id="altchaSecret" type="password" placeholder="系统自动生成，一般不用改">
+                </label>
+                <label class="switch-control">
+                  <input id="altchaCodeEnabled" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">异常时升级为图片码（频繁发布/多次失败的访客需多输一串图片数字）</span>
                 </label>
               </div>
 

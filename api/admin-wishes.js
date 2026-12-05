@@ -237,7 +237,7 @@ async function verifyCaptcha({ token, settings, ip }) {
       return false;
     }
     const { verifyAltchaPayload } = require("../lib/altcha");
-    return verifyAltchaPayload(token);
+    return verifyAltchaPayload(token, ip);
   }
 
   if (!token || !settings.captchaSecret) {

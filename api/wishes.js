@@ -87,7 +87,9 @@ async function submitWish(req, res) {
       }
     }
 
-    if (settings.captchaEnabled) {
+    const postCaptchaRequired = settings.captchaEnabled && (sessionUser ? settings.captchaOnPostUser !== false : settings.captchaOnPostAnon !== false);
+
+    if (postCaptchaRequired) {
       const verified = await verifyCaptcha({
         token: cleanCaptchaToken(body.captchaToken),
         settings,
@@ -149,7 +151,7 @@ async function submitWish(req, res) {
 const supabaseRequest = require("../lib/localdb").request; // self-hosted: local SQLite on this server (was Supabase)
 
 async function loadSecuritySettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,captcha_on_post_anon,captcha_on_post_user&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -166,6 +168,8 @@ async function loadSecuritySettings() {
     captchaVerifyUrl: row.captcha_verify_url || "",
     requireLoginToPost: Boolean(row.require_login_to_post),
     captchaProvider: row.captcha_provider === "recaptcha" || row.captcha_provider === "altcha" ? row.captcha_provider : "hcaptcha",
+    captchaOnPostAnon: Number(row.captcha_on_post_anon ?? 1) !== 0,
+    captchaOnPostUser: Number(row.captcha_on_post_user ?? 1) !== 0,
     recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
     recaptchaChina: Boolean(row.recaptcha_china),
     recaptchaThreshold: Number.isFinite(Number(row.recaptcha_threshold)) ? Number(row.recaptcha_threshold) : 0.5
@@ -577,7 +581,7 @@ async function verifyCaptcha({ token, settings, ip }) {
       return false;
     }
     const { verifyAltchaPayload } = require("../lib/altcha");
-    return verifyAltchaPayload(token);
+    return verifyAltchaPayload(token, ip);
   }
 
   if (!token || !settings.captchaSecret) {

@@ -30,6 +30,21 @@
     return data;
   }
 
+  if (window.WishCaptcha) {
+    WishCaptcha.init(["sendCode", "register"], document.getElementById("captchaSlot")).catch(function () {});
+  }
+
+  async function captchaTokenFor(act) {
+    if (!window.WishCaptcha || !WishCaptcha.isRequired(act)) {
+      return "";
+    }
+    var value = await WishCaptcha.getToken(act);
+    if (!value) {
+      throw new Error("请先完成验证码");
+    }
+    return value;
+  }
+
   var sendCodeBtn = document.getElementById("sendCodeBtn");
   var countdown = 0;
   var timer = null;
@@ -52,7 +67,8 @@
     sendCodeBtn.disabled = true;
     sendCodeBtn.textContent = "发送中...";
     try {
-      var data = await postJson("./api/auth/send-code", { email: email });
+      var data = await postJson("./api/auth/send-code", { email: email, captchaToken: await captchaTokenFor("sendCode") });
+      if (window.WishCaptcha) { WishCaptcha.reset(); }
       okEl.textContent = data.message || "验证码已发送，请查收邮箱";
       okEl.hidden = false;
       countdown = 60;
@@ -73,6 +89,7 @@
     btn.textContent = "注册中...";
     try {
       var data = await postJson("./api/auth/register", {
+        captchaToken: await captchaTokenFor("register"),
         email: document.getElementById("regEmail").value.trim(),
         code: document.getElementById("regCode").value.trim(),
         nickname: document.getElementById("regNickname").value.trim(),
@@ -83,6 +100,7 @@
       store(NICK_KEY, (data.user && data.user.nickname) || "");
       window.location.replace("./account.html");
     } catch (error) {
+      if (window.WishCaptcha) { WishCaptcha.reset(); }
       setError(error.message);
       btn.disabled = false;
       btn.textContent = "注册并登录";

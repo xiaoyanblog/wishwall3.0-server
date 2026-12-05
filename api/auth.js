@@ -3,6 +3,7 @@
 
 const crypto = require("crypto");
 const { getDb } = require("../lib/localdb");
+const { checkActionCaptcha } = require("../lib/captcha");
 const { hashPassword, verifyPassword, createSession, deleteSession, bearerToken, currentUser } = require("../lib/users");
 const { sendMail } = require("../lib/mailer");
 
@@ -93,7 +94,11 @@ async function sendCode(req, res) {
     return res.status(400).json({ error: "邮箱格式不正确" });
   }
 
-  const key = `${getClientKey(req)}|${email}`;
+  const key = `${getClientKey(req)}|${email}`;  const captchaError = await checkActionCaptcha(req, body, "sendCode");
+  if (captchaError) {
+    return res.status(400).json({ error: captchaError });
+  }
+
   if (!rateLimit(codeSendAttempts, key, 4, 10 * 60 * 1000)) {
     return res.status(429).json({ error: "验证码发送太频繁，请稍后再试" });
   }
@@ -145,7 +150,11 @@ async function register(req, res) {
   const body = await readJson(req);
   const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
   const code = String(body.code || "").trim();
-  const password = String(body.password || "");
+  const password = String(body.password || "");  const captchaError = await checkActionCaptcha(req, body, "register");
+  if (captchaError) {
+    return res.status(400).json({ error: captchaError });
+  }
+
   const nickname = cleanText(body.nickname, 20);
   const recoveryEmail = String(body.recoveryEmail || "").trim().toLowerCase().slice(0, 200);
 
@@ -229,7 +238,11 @@ async function login(req, res) {
   const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
   const password = String(body.password || "");
 
-  const db = getDb();
+  const db = getDb();  const captchaError = await checkActionCaptcha(req, body, "login");
+  if (captchaError) {
+    return res.status(400).json({ error: captchaError });
+  }
+
   const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
   if (!user || !verifyPassword(password, user.password_hash)) {
     return res.status(401).json({ error: "邮箱或密码不正确" });
@@ -314,6 +327,10 @@ async function forgotPassword(req, res) {
     return res.status(415).json({ error: "Content-Type must be application/json" });
   }
   const body = await readJson(req);
+  const captchaError = await checkActionCaptcha(req, body, "forgot");
+  if (captchaError) {
+    return res.status(400).json({ error: captchaError });
+  }
   const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
   if (!validEmail(email)) {
     return res.status(400).json({ error: "邮箱格式不正确" });
@@ -371,7 +388,11 @@ async function resetPassword(req, res) {
   const body = await readJson(req);
   const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
   const code = String(body.code || "").trim();
-  const newPassword = String(body.newPassword || "");
+  const newPassword = String(body.newPassword || "");  const captchaError = await checkActionCaptcha(req, body, "forgot");
+  if (captchaError) {
+    return res.status(400).json({ error: captchaError });
+  }
+
   if (!validEmail(email)) {
     return res.status(400).json({ error: "邮箱格式不正确" });
   }

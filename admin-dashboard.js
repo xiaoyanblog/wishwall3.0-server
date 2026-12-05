@@ -504,6 +504,15 @@
         }
       },
       altchaSecret: document.getElementById("altchaSecret").value,
+      altchaCodeEnabled: document.getElementById("altchaCodeEnabled").checked,
+      captchaActions: {
+        postAnon: document.getElementById("capActPostAnon").checked,
+        postUser: document.getElementById("capActPostUser").checked,
+        login: document.getElementById("capActLogin").checked,
+        register: document.getElementById("capActRegister").checked,
+        forgot: document.getElementById("capActForgot").checked,
+        sendCode: document.getElementById("capActSendCode").checked
+      },
       captchaHelp: document.getElementById("captchaHelp").value
     };
 
@@ -565,6 +574,14 @@
     setValue("recaptchaV3VerifyUrl", v3Profile.verifyUrl || "");
     updateRecaptchaVersionFields();
     setValue("altchaSecret", settings.altchaSecret || "");
+    setChecked("altchaCodeEnabled", settings.altchaCodeEnabled !== false);
+    var acts = settings.captchaActions || {};
+    setChecked("capActPostAnon", acts.postAnon !== false);
+    setChecked("capActPostUser", acts.postUser !== false);
+    setChecked("capActLogin", Boolean(acts.login));
+    setChecked("capActRegister", Boolean(acts.register));
+    setChecked("capActForgot", Boolean(acts.forgot));
+    setChecked("capActSendCode", Boolean(acts.sendCode));
     setValue("captchaHelp", settings.captchaHelp || "");
   }
 

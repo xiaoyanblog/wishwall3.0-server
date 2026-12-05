@@ -153,6 +153,7 @@
 
     const widget = document.createElement("altcha-widget");
     widget.setAttribute("challenge", "/api/altcha/challenge");
+    widget.setAttribute("configuration", JSON.stringify({ verifyUrl: "/api/altcha/verify" }));
     widget.setAttribute("language", "zh-cn");
     widget.setAttribute("auto", "onload");
     widget.setAttribute("hidefooter", "");

@@ -40,6 +40,7 @@
         <label>设置密码
           <input type="password" id="regPassword" required autocomplete="new-password" placeholder="至少 6 位">
         </label>
+        <div class="captcha-slot" id="captchaSlot" hidden></div>
         <p class="auth-error" id="registerError" hidden></p>
         <p class="auth-ok" id="registerOk" hidden></p>
         <button class="auth-submit" type="submit" id="registerSubmit">注册并登录</button>
@@ -48,6 +49,7 @@
     </section>
   </main>
 
+  <script src="./captcha-ui.js"></script>
   <script src="./register.js"></script>
 </body>
 </html>
