@@ -76,12 +76,12 @@ async function listWishes(req, res) {
   try {
     const limit = clampNumber(Number(req.query.limit || 200), 1, 500);
     const rows = await supabaseRequest(
-      `/rest/v1/wishes?select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,approved,ip_address,ip_recorded,created_at&order=created_at.desc&limit=${limit}`
+      `/rest/v1/wishes?select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,approved,ip_address,ip_recorded,user_id,created_at&order=created_at.desc&limit=${limit}`
     );
 
-    return res.status(200).json({
-      wishes: rows.map(fromDatabaseRow)
-    });
+    const wishes = rows.map(fromDatabaseRow);
+    enrichWishUsers(wishes);
+    return res.status(200).json({ wishes });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "读取后台数据失败" });
@@ -113,7 +113,9 @@ async function updateWish(req, res) {
       return res.status(404).json({ error: "留言不存在" });
     }
 
-    return res.status(200).json({ wish: fromDatabaseRow(rows[0]) });
+    const updatedWish = fromDatabaseRow(rows[0]);
+    enrichWishUsers([updatedWish]);
+    return res.status(200).json({ wish: updatedWish });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "更新留言失败" });
@@ -243,6 +245,33 @@ async function verifyCaptcha({ token, settings, ip }) {
   }
 }
 
+// Attach the owning account (email + account nickname) to wishes that
+// were posted while logged in, so the admin can tell account posts from
+// anonymous guest posts.
+function enrichWishUsers(wishes) {
+  try {
+    const ids = [...new Set(wishes.map((wish) => wish.userId).filter(Boolean))];
+    if (!ids.length) {
+      return;
+    }
+    const { getDb } = require("../lib/localdb");
+    const placeholders = ids.map(() => "?").join(",");
+    const rows = getDb()
+      .prepare(`SELECT id, email, nickname FROM users WHERE id IN (${placeholders})`)
+      .all(...ids);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    wishes.forEach((wish) => {
+      const user = byId.get(wish.userId);
+      if (user) {
+        wish.userEmail = user.email || "";
+        wish.userNickname = user.nickname || "";
+      }
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 function fromDatabaseRow(row) {
   const position = normalizePosition(row);
 
@@ -259,6 +288,9 @@ function fromDatabaseRow(row) {
     approved: Boolean(row.approved),
     ipAddress: row.ip_recorded ? cleanIp(row.ip_address) : "",
     ipRecorded: Boolean(row.ip_recorded),
+    userId: row.user_id || "",
+    userEmail: "",
+    userNickname: "",
     position,
     z: normalizeNumber(row.z_index, 200),
     createdAt: row.created_at

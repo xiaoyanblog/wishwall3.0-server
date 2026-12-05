@@ -31,7 +31,8 @@
     captchaSiteKey: "",
     captchaHelp: "",
     dailyLimitEnabled: false,
-    dailyLimitCount: 5
+    dailyLimitCount: 5,
+    requireLoginToPost: false
   };
 
   document.addEventListener("DOMContentLoaded", init);
@@ -71,10 +72,25 @@
 
   function renderSecurityControls() {
     const limitHint = document.getElementById("captchaLimitHint");
-    limitHint.textContent = securitySettings.dailyLimitEnabled
-      ? `每个 IP 每日最多留言 ${securitySettings.dailyLimitCount} 次。`
-      : "";
-    limitHint.hidden = !securitySettings.dailyLimitEnabled;
+    const parts = [];
+    if (securitySettings.dailyLimitEnabled) {
+      parts.push(`每个 IP 每日最多留言 ${securitySettings.dailyLimitCount} 次。`);
+    }
+    const loggedIn = Boolean(window.localStorage.getItem("wishwall_user_token"));
+    const loginBlocked = Boolean(securitySettings.requireLoginToPost) && !loggedIn;
+    if (securitySettings.requireLoginToPost) {
+      parts.push(loginBlocked ? "本站已开启登录后留言，请先登录或注册。" : "本站已开启登录后留言。");
+    }
+    limitHint.textContent = parts.join(" ");
+    limitHint.hidden = parts.length === 0;
+
+    const submitBtn = document.getElementById("wishSubmitBtn");
+    if (submitBtn) {
+      if (!submitBtn.dataset.originalText) {
+        submitBtn.dataset.originalText = submitBtn.textContent;
+      }
+      submitBtn.textContent = loginBlocked ? "登录后留言" : submitBtn.dataset.originalText;
+    }
   }
 
   async function loadApprovedWishes() {
@@ -554,6 +570,14 @@
 
     if (imageToggle.checked && imageInput.value.trim() && !doneImage) {
       toast("图片地址需要是 https 链接");
+      return;
+    }
+
+    if (securitySettings.requireLoginToPost && !window.localStorage.getItem("wishwall_user_token")) {
+      toast("本站已开启登录后留言，正在带你去登录...");
+      window.setTimeout(() => {
+        window.location.href = "./login.html";
+      }, 700);
       return;
     }
 

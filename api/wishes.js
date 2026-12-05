@@ -64,6 +64,18 @@ async function submitWish(req, res) {
       return res.status(400).json({ error: "写点什么吧" });
     }
 
+    let sessionUser = null;
+    try {
+      const { currentUser } = require("../lib/users");
+      sessionUser = currentUser(req);
+    } catch (error) {
+      console.error(error);
+    }
+
+    if (settings.requireLoginToPost && !sessionUser) {
+      return res.status(401).json({ error: "本站已开启「登录后留言」，请先登录或注册后再留言" });
+    }
+
     if (settings.dailyLimitEnabled) {
       const used = await countTodaySubmissions(ip).catch((error) => {
         console.error(error);
@@ -98,15 +110,9 @@ async function submitWish(req, res) {
     };
 
     // If the visitor is logged in, link the wish to their account so it
-    // shows up in their personal center. Anonymous posting still works.
-    try {
-      const { currentUser } = require("../lib/users");
-      const user = currentUser(req);
-      if (user) {
-        wishPayload.user_id = user.id;
-      }
-    } catch (error) {
-      console.error(error);
+    // shows up in their personal center.
+    if (sessionUser) {
+      wishPayload.user_id = sessionUser.id;
     }
 
     if (settings.recordIp) {
@@ -143,7 +149,7 @@ async function submitWish(req, res) {
 const supabaseRequest = require("../lib/localdb").request; // self-hosted: local SQLite on this server (was Supabase)
 
 async function loadSecuritySettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,require_login_to_post&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -157,7 +163,8 @@ async function loadSecuritySettings() {
     captchaEnabled: Boolean(row.captcha_enabled),
     captchaSiteKey: row.captcha_site_key || "",
     captchaSecret: row.captcha_secret || "",
-    captchaVerifyUrl: row.captcha_verify_url || ""
+    captchaVerifyUrl: row.captcha_verify_url || "",
+    requireLoginToPost: Boolean(row.require_login_to_post)
   };
 }
 
@@ -169,7 +176,8 @@ function defaultSecuritySettings() {
     captchaEnabled: false,
     captchaSiteKey: "",
     captchaSecret: "",
-    captchaVerifyUrl: ""
+    captchaVerifyUrl: "",
+    requireLoginToPost: false
   };
 }
 

@@ -89,6 +89,9 @@
           </span>
         </div>
         <div class="info-grid" id="wishDetailInfo"></div>
+        <div class="pill-actions" id="wishDetailUserAction" hidden style="margin: 4px 0 14px;">
+          <button class="quiet-btn" id="viewWishUserBtn" type="button">查看发布账号</button>
+        </div>
         <div id="wishDetailCard"></div>
       </section>
 
@@ -104,6 +107,20 @@
               <span class="switch-track" aria-hidden="true"></span>
               <span class="switch-text">记录 IP</span>
             </label>
+          </article>
+
+          <article class="setting-card">
+            <div>
+              <h2>留言需要登录</h2>
+              <p>开启后，必须登录游客账号才能留言；关闭时，游客不登录也可以直接留言。</p>
+            </div>
+            <div class="setting-fields">
+              <label class="switch-control">
+                <input id="requireLoginToPost" type="checkbox">
+                <span class="switch-track" aria-hidden="true"></span>
+                <span class="switch-text">必须登录才可留言</span>
+              </label>
+            </div>
           </article>
 
           <article class="setting-card">

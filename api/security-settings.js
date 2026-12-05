@@ -56,7 +56,8 @@ async function getPublicSettings(res) {
         captchaSiteKey: settings.captchaSiteKey,
         captchaHelp: settings.captchaHelp,
         dailyLimitEnabled: settings.dailyLimitEnabled,
-        dailyLimitCount: settings.dailyLimitCount
+        dailyLimitCount: settings.dailyLimitCount,
+        requireLoginToPost: settings.requireLoginToPost
       }
     });
   } catch (error) {
@@ -68,7 +69,8 @@ async function getPublicSettings(res) {
         captchaSiteKey: "",
         captchaHelp: "",
         dailyLimitEnabled: false,
-        dailyLimitCount: 5
+        dailyLimitCount: 5,
+        requireLoginToPost: false
       }
     });
   }
@@ -96,6 +98,7 @@ async function updateSettings(req, res) {
       captcha_secret: cleanText(body.captchaSecret, 500),
       captcha_verify_url: cleanUrl(body.captchaVerifyUrl, 500),
       captcha_help: cleanText(body.captchaHelp, 300),
+      require_login_to_post: Boolean(body.requireLoginToPost),
       updated_at: new Date().toISOString()
     };
 
@@ -113,7 +116,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -130,6 +133,7 @@ async function loadSettings() {
     captchaSecret: row.captcha_secret || "",
     captchaVerifyUrl: row.captcha_verify_url || "",
     captchaHelp: row.captcha_help || "",
+    requireLoginToPost: Boolean(row.require_login_to_post),
     updatedAt: row.updated_at || ""
   };
 }
@@ -145,6 +149,7 @@ function defaultSettings() {
     captchaSecret: "",
     captchaVerifyUrl: "",
     captchaHelp: "",
+    requireLoginToPost: false,
     updatedAt: ""
   };
 }

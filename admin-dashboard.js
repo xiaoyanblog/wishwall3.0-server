@@ -221,6 +221,7 @@
       content.textContent = wish.content || "";
       const meta = document.createElement("p");
       const metaParts = [wish.nickname || "匿名"];
+      metaParts.push(wish.userId ? `登录用户 ${wish.userEmail || ""}` : "游客留言");
       if (wish.doneImage) {
         metaParts.push("带照片");
       }
@@ -276,6 +277,7 @@
     const fields = [
       ["留言 ID", wish.id],
       ["昵称", wish.nickname || "匿名"],
+      ["发布来源", wish.userId ? `登录用户：${wish.userEmail || ""}${wish.userNickname ? `（${wish.userNickname}）` : ""}` : "游客（未登录）"],
       ["分类", typeLabels[wish.type] || wish.type],
       ["状态", statusLabels[wish.status] || "无"],
       ["是否公开", wish.approved ? "公开显示" : "已隐藏"],
@@ -296,6 +298,16 @@
       item.appendChild(dd);
       grid.appendChild(item);
     });
+
+    const userAction = document.getElementById("wishDetailUserAction");
+    if (userAction) {
+      userAction.hidden = !wish.userId;
+      const viewBtn = document.getElementById("viewWishUserBtn");
+      if (viewBtn && wish.userId) {
+        viewBtn.textContent = `查看发布账号：${wish.userEmail || ""}`;
+        viewBtn.onclick = () => openUserDetail(wish.userId);
+      }
+    }
 
     const container = document.getElementById("wishDetailCard");
     const template = document.getElementById("wishAdminTemplate");
@@ -423,6 +435,7 @@
     const button = document.getElementById("saveSecurityBtn");
     const payload = {
       recordIp: document.getElementById("recordIp").checked,
+      requireLoginToPost: document.getElementById("requireLoginToPost").checked,
       dailyLimitEnabled: document.getElementById("dailyLimitEnabled").checked,
       dailyLimitCount: document.getElementById("dailyLimitCount").value,
       captchaEnabled: document.getElementById("captchaEnabled").checked,
@@ -454,6 +467,7 @@
 
   function fillSecurityForm(settings) {
     setChecked("recordIp", settings.recordIp);
+    setChecked("requireLoginToPost", settings.requireLoginToPost);
     setChecked("dailyLimitEnabled", settings.dailyLimitEnabled);
     setValue("dailyLimitCount", settings.dailyLimitCount || 5);
     setChecked("captchaEnabled", settings.captchaEnabled);
