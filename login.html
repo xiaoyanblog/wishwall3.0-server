@@ -16,8 +16,8 @@
     </header>
 
     <div class="about-tabs" aria-label="登录或注册">
-      <button class="about-tab active" type="button" id="tabLogin">登录</button>
-      <button class="about-tab" type="button" id="tabRegister">注册</button>
+      <a class="about-tab active" href="./login.html">登录</a>
+      <a class="about-tab" href="./register.html">注册</a>
     </div>
 
     <section class="about-panel">
@@ -30,28 +30,9 @@
         </label>
         <p class="auth-error" id="loginError" hidden></p>
         <button class="auth-submit" type="submit" id="loginSubmit">登录</button>
+        <p class="auth-switch">还没有账号？<a href="./register.html">去注册 →</a></p>
       </form>
 
-      <form class="auth-form" id="registerForm" hidden>
-        <label>邮箱
-          <input type="email" id="regEmail" required autocomplete="email" placeholder="you@example.com">
-        </label>
-        <label>邮箱验证码
-          <span class="auth-code-row">
-            <input type="text" id="regCode" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码">
-            <button type="button" class="auth-code-btn" id="sendCodeBtn">发送验证码</button>
-          </span>
-        </label>
-        <label>昵称
-          <input type="text" id="regNickname" maxlength="20" placeholder="不填则用邮箱前缀">
-        </label>
-        <label>设置密码
-          <input type="password" id="regPassword" required autocomplete="new-password" placeholder="至少 6 位">
-        </label>
-        <p class="auth-error" id="registerError" hidden></p>
-        <p class="auth-ok" id="registerOk" hidden></p>
-        <button class="auth-submit" type="submit" id="registerSubmit">注册并登录</button>
-      </form>
     </section>
   </main>
 
@@ -59,127 +40,46 @@
     (function () {
       var TOKEN_KEY = "wishwall_user_token";
       var NICK_KEY = "wishwall_user_nickname";
-      if (window.localStorage.getItem(TOKEN_KEY)) {
+      function store(key, value) {
+        try {
+          if (value === null) { window.localStorage.removeItem(key); }
+          else { window.localStorage.setItem(key, value); }
+        } catch (error) { /* storage unavailable in this browser */ }
+      }
+      function read(key) {
+        try { return window.localStorage.getItem(key); } catch (error) { return null; }
+      }
+      if (read(TOKEN_KEY)) {
         window.location.replace("./account.html");
         return;
       }
 
-      var tabLogin = document.getElementById("tabLogin");
-      var tabRegister = document.getElementById("tabRegister");
       var loginForm = document.getElementById("loginForm");
-      var registerForm = document.getElementById("registerForm");
-
-      function showTab(register) {
-        tabLogin.classList.toggle("active", !register);
-        tabRegister.classList.toggle("active", register);
-        loginForm.hidden = register;
-        registerForm.hidden = !register;
-      }
-      tabLogin.addEventListener("click", function () { showTab(false); });
-      tabRegister.addEventListener("click", function () { showTab(true); });
-      if (window.location.hash === "#register") {
-        showTab(true);
-      }
-
-      function setError(id, message) {
-        var el = document.getElementById(id);
-        el.textContent = message || "";
-        el.hidden = !message;
-      }
-
-      async function postJson(url, payload) {
-        var response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(payload)
-        });
-        var data = await response.json().catch(function () { return {}; });
-        if (!response.ok) {
-          throw new Error(data.error || "请求失败");
-        }
-        return data;
-      }
-
-      function saveSession(data) {
-        window.localStorage.setItem(TOKEN_KEY, data.token);
-        window.localStorage.setItem(NICK_KEY, (data.user && data.user.nickname) || "");
-        window.location.replace("./account.html");
-      }
-
-      var sendCodeBtn = document.getElementById("sendCodeBtn");
-      var countdown = 0;
-      var timer = null;
-      function tick() {
-        if (countdown <= 0) {
-          sendCodeBtn.disabled = false;
-          sendCodeBtn.textContent = "发送验证码";
-          if (timer) { window.clearInterval(timer); timer = null; }
-          return;
-        }
-        sendCodeBtn.disabled = true;
-        sendCodeBtn.textContent = countdown + " 秒后重发";
-        countdown -= 1;
-      }
-      sendCodeBtn.addEventListener("click", async function () {
-        setError("registerError", "");
-        var ok = document.getElementById("registerOk");
-        ok.hidden = true;
-        var email = document.getElementById("regEmail").value.trim();
-        if (!email) {
-          setError("registerError", "请先填写邮箱");
-          return;
-        }
-        sendCodeBtn.disabled = true;
-        sendCodeBtn.textContent = "发送中...";
-        try {
-          var data = await postJson("./api/auth/send-code", { email: email });
-          ok.textContent = data.message || "验证码已发送，请查收邮箱";
-          ok.hidden = false;
-          countdown = 60;
-          tick();
-          timer = window.setInterval(tick, 1000);
-        } catch (error) {
-          setError("registerError", error.message);
-          sendCodeBtn.disabled = false;
-          sendCodeBtn.textContent = "发送验证码";
-        }
-      });
-
-      registerForm.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        setError("registerError", "");
-        var btn = document.getElementById("registerSubmit");
-        btn.disabled = true;
-        btn.textContent = "注册中...";
-        try {
-          var data = await postJson("./api/auth/register", {
-            email: document.getElementById("regEmail").value.trim(),
-            code: document.getElementById("regCode").value.trim(),
-            nickname: document.getElementById("regNickname").value.trim(),
-            password: document.getElementById("regPassword").value
-          });
-          saveSession(data);
-        } catch (error) {
-          setError("registerError", error.message);
-          btn.disabled = false;
-          btn.textContent = "注册并登录";
-        }
-      });
+      var errorEl = document.getElementById("loginError");
 
       loginForm.addEventListener("submit", async function (event) {
         event.preventDefault();
-        setError("loginError", "");
+        errorEl.hidden = true;
         var btn = document.getElementById("loginSubmit");
         btn.disabled = true;
         btn.textContent = "登录中...";
         try {
-          var data = await postJson("./api/auth/login", {
-            email: document.getElementById("loginEmail").value.trim(),
-            password: document.getElementById("loginPassword").value
+          var response = await fetch("./api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              email: document.getElementById("loginEmail").value.trim(),
+              password: document.getElementById("loginPassword").value
+            })
           });
-          saveSession(data);
+          var data = await response.json().catch(function () { return {}; });
+          if (!response.ok) { throw new Error(data.error || "登录失败"); }
+          store(TOKEN_KEY, data.token);
+          store(NICK_KEY, (data.user && data.user.nickname) || "");
+          window.location.replace("./account.html");
         } catch (error) {
-          setError("loginError", error.message);
+          errorEl.textContent = error.message;
+          errorEl.hidden = false;
           btn.disabled = false;
           btn.textContent = "登录";
         }

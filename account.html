@@ -33,7 +33,13 @@
     (function () {
       var TOKEN_KEY = "wishwall_user_token";
       var NICK_KEY = "wishwall_user_nickname";
-      var token = window.localStorage.getItem(TOKEN_KEY);
+      function read(key) {
+        try { return window.localStorage.getItem(key); } catch (error) { return null; }
+      }
+      function remove(key) {
+        try { window.localStorage.removeItem(key); } catch (error) { /* ignore */ }
+      }
+      var token = read(TOKEN_KEY);
       if (!token) {
         window.location.replace("./login.html");
         return;
@@ -49,8 +55,8 @@
       }
 
       function logout(localOnly) {
-        window.localStorage.removeItem(TOKEN_KEY);
-        window.localStorage.removeItem(NICK_KEY);
+        remove(TOKEN_KEY);
+        remove(NICK_KEY);
         if (!localOnly) {
           fetch("./api/auth/logout", { method: "POST", headers: headers }).catch(function () {});
         }

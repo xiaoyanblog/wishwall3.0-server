@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 · 便签墙</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="scroll-page">
+  <main class="about-wrap auth-wrap">
+    <a class="about-back" href="./index.html">← 返回便签墙</a>
+
+    <header class="page-header about-header">
+      <h1 class="page-title">游客登录</h1>
+      <p class="page-desc">登录后，你发布的留言会归到你的账号下，可以在个人中心里修改或删除。注册需要邮箱验证码验证。</p>
+    </header>
+
+    <div class="about-tabs" aria-label="登录或注册">
+      <a class="about-tab" href="./login.html">登录</a>
+      <a class="about-tab active" href="./register.html">注册</a>
+    </div>
+
+    <section class="about-panel">
+      <form class="auth-form" id="registerForm">
+        <label>邮箱
+          <input type="email" id="regEmail" required autocomplete="email" placeholder="you@example.com">
+        </label>
+        <label>邮箱验证码
+          <span class="auth-code-row">
+            <input type="text" id="regCode" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码">
+            <button type="button" class="auth-code-btn" id="sendCodeBtn">发送验证码</button>
+          </span>
+        </label>
+        <label>昵称
+          <input type="text" id="regNickname" maxlength="20" placeholder="不填则用邮箱前缀">
+        </label>
+        <label>设置密码
+          <input type="password" id="regPassword" required autocomplete="new-password" placeholder="至少 6 位">
+        </label>
+        <p class="auth-error" id="registerError" hidden></p>
+        <p class="auth-ok" id="registerOk" hidden></p>
+        <button class="auth-submit" type="submit" id="registerSubmit">注册并登录</button>
+              <p class="auth-switch">已有账号？<a href="./login.html">去登录 →</a></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var TOKEN_KEY = "wishwall_user_token";
+      var NICK_KEY = "wishwall_user_nickname";
+      function store(key, value) {
+        try { window.localStorage.setItem(key, value); } catch (error) { /* storage unavailable */ }
+      }
+      function read(key) {
+        try { return window.localStorage.getItem(key); } catch (error) { return null; }
+      }
+      if (read(TOKEN_KEY)) {
+        window.location.replace("./account.html");
+        return;
+      }
+
+      var errorEl = document.getElementById("registerError");
+      var okEl = document.getElementById("registerOk");
+      function setError(message) {
+        errorEl.textContent = message || "";
+        errorEl.hidden = !message;
+      }
+
+      async function postJson(url, payload) {
+        var response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        });
+        var data = await response.json().catch(function () { return {}; });
+        if (!response.ok) { throw new Error(data.error || "请求失败"); }
+        return data;
+      }
+
+      var sendCodeBtn = document.getElementById("sendCodeBtn");
+      var countdown = 0;
+      var timer = null;
+      function tick() {
+        if (countdown <= 0) {
+          sendCodeBtn.disabled = false;
+          sendCodeBtn.textContent = "发送验证码";
+          if (timer) { window.clearInterval(timer); timer = null; }
+          return;
+        }
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.textContent = countdown + " 秒后重发";
+        countdown -= 1;
+      }
+      sendCodeBtn.addEventListener("click", async function () {
+        setError("");
+        okEl.hidden = true;
+        var email = document.getElementById("regEmail").value.trim();
+        if (!email) { setError("请先填写邮箱"); return; }
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.textContent = "发送中...";
+        try {
+          var data = await postJson("./api/auth/send-code", { email: email });
+          okEl.textContent = data.message || "验证码已发送，请查收邮箱";
+          okEl.hidden = false;
+          countdown = 60;
+          tick();
+          timer = window.setInterval(tick, 1000);
+        } catch (error) {
+          setError(error.message);
+          sendCodeBtn.disabled = false;
+          sendCodeBtn.textContent = "发送验证码";
+        }
+      });
+
+      document.getElementById("registerForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        setError("");
+        var btn = document.getElementById("registerSubmit");
+        btn.disabled = true;
+        btn.textContent = "注册中...";
+        try {
+          var data = await postJson("./api/auth/register", {
+            email: document.getElementById("regEmail").value.trim(),
+            code: document.getElementById("regCode").value.trim(),
+            nickname: document.getElementById("regNickname").value.trim(),
+            password: document.getElementById("regPassword").value
+          });
+          store(TOKEN_KEY, data.token);
+          store(NICK_KEY, (data.user && data.user.nickname) || "");
+          window.location.replace("./account.html");
+        } catch (error) {
+          setError(error.message);
+          btn.disabled = false;
+          btn.textContent = "注册并登录";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
