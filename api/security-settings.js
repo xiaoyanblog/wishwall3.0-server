@@ -97,9 +97,12 @@ async function getAdminSettings(res) {
 async function updateSettings(req, res) {
   try {
     const body = await readJson(req);
-    const provider = parseProvider(body.captchaProvider);
     const current = await loadSettings();
-    const version = body.recaptchaVersion === "v3" ? "v3" : "v2";
+    // Partial updates must never reset fields they do not mention:
+    // every absent field falls back to the currently stored value.
+    const keepBool = (value, currentValue) => (value === undefined ? Boolean(currentValue) : Boolean(value));
+    const provider = body.captchaProvider === undefined ? current.captchaProvider : parseProvider(body.captchaProvider);
+    const version = body.recaptchaVersion === undefined ? current.recaptchaVersion : (body.recaptchaVersion === "v3" ? "v3" : "v2");
     const bodyProfiles = body.captchaProfiles && typeof body.captchaProfiles === "object" ? body.captchaProfiles : null;
     const pickProfile = (incoming, fallback) => ({
       site_key: cleanText(incoming?.siteKey ?? fallback.siteKey, 300),
@@ -141,11 +144,11 @@ async function updateSettings(req, res) {
         ? { site_key: "", secret: "", verify_url: "" }
         : profiles.hcaptcha;
     const payload = {
-      record_ip: Boolean(body.recordIp),
-      daily_limit_enabled: Boolean(body.dailyLimitEnabled),
-      daily_limit_count: clampNumber(Number(body.dailyLimitCount || 5), 1, 1000),
-      captcha_enabled: Boolean(body.captchaEnabled),
-      admin_captcha_enabled: Boolean(body.adminCaptchaEnabled),
+      record_ip: keepBool(body.recordIp, current.recordIp),
+      daily_limit_enabled: keepBool(body.dailyLimitEnabled, current.dailyLimitEnabled),
+      daily_limit_count: body.dailyLimitCount === undefined ? current.dailyLimitCount : clampNumber(Number(body.dailyLimitCount || 5), 1, 1000),
+      captcha_enabled: keepBool(body.captchaEnabled, current.captchaEnabled),
+      admin_captcha_enabled: keepBool(body.adminCaptchaEnabled, current.adminCaptchaEnabled),
       captcha_site_key: active.site_key,
       captcha_secret: active.secret,
       captcha_verify_url: active.verify_url,
@@ -169,13 +172,13 @@ async function updateSettings(req, res) {
       captcha_on_register: actionFlag(body, current, "register"),
       captcha_on_forgot: actionFlag(body, current, "forgot"),
       captcha_on_send_code: actionFlag(body, current, "sendCode"),
-      captcha_help: cleanText(body.captchaHelp, 300),
-      require_login_to_post: Boolean(body.requireLoginToPost),
+      captcha_help: body.captchaHelp === undefined ? (current.captchaHelp || "") : cleanText(body.captchaHelp, 300),
+      require_login_to_post: keepBool(body.requireLoginToPost, current.requireLoginToPost),
       intro_display: ["popup", "header", "off"].includes(body.introDisplay) ? body.introDisplay : (current.introDisplay || "popup"),
       captcha_provider: provider,
       recaptcha_version: version,
-      recaptcha_china: Boolean(body.recaptchaChina),
-      recaptcha_threshold: clampThreshold(body.recaptchaThreshold),
+      recaptcha_china: keepBool(body.recaptchaChina, current.recaptchaChina),
+      recaptcha_threshold: body.recaptchaThreshold === undefined ? current.recaptchaThreshold : clampThreshold(body.recaptchaThreshold),
       updated_at: new Date().toISOString()
     };
 
