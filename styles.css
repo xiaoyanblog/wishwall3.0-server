@@ -36,6 +36,12 @@ body {
     linear-gradient(180deg, #ffffff 0%, #f8fcfd 54%, #ffffff 100%);
 }
 
+/* Long-form pages (About / Privacy) scroll normally, unlike the
+   one-screen wish wall which locks body overflow. */
+body.scroll-page {
+  overflow: auto;
+}
+
 button,
 input {
   font: inherit;
