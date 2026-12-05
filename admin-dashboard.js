@@ -70,7 +70,12 @@
     bindNotificationForm();
     bindDataPanel();
     bindUserDetail();
-    on("reloadEditLogsBtn", "click", loadEditLogs);
+    on("reloadEditLogsBtn", "click", async () => {
+      const count = await loadEditLogs();
+      if (count !== null) {
+        toast(`修改记录已刷新（共 ${count} 条）`);
+      }
+    });
     on("reloadUsersBtn", "click", async () => {
       await loadUsers();
       toast("用户列表已刷新");
@@ -101,6 +106,14 @@
     on("statusFilter", "change", renderWishes);
   }
 
+  function updateRecaptchaOptionsVisibility() {
+    const provider = document.getElementById("captchaProvider");
+    const box = document.getElementById("recaptchaOptions");
+    if (provider && box) {
+      box.hidden = provider.value !== "recaptcha";
+    }
+  }
+
   function bindSecurityForm() {
     const form = document.getElementById("securityForm");
     if (!form) {
@@ -112,6 +125,7 @@
       await saveSecuritySettings();
     });
     on("reloadSecurityBtn", "click", loadSecuritySettings);
+    on("captchaProvider", "change", updateRecaptchaOptionsVisibility);
   }
 
   function bindNotificationForm() {
@@ -440,6 +454,10 @@
       dailyLimitCount: document.getElementById("dailyLimitCount").value,
       captchaEnabled: document.getElementById("captchaEnabled").checked,
       adminCaptchaEnabled: document.getElementById("adminCaptchaEnabled").checked,
+      captchaProvider: document.getElementById("captchaProvider").value,
+      recaptchaVersion: document.getElementById("recaptchaVersion").value,
+      recaptchaChina: document.getElementById("recaptchaChina").checked,
+      recaptchaThreshold: document.getElementById("recaptchaThreshold").value,
       captchaSiteKey: document.getElementById("captchaSiteKey").value,
       captchaSecret: document.getElementById("captchaSecret").value,
       captchaVerifyUrl: document.getElementById("captchaVerifyUrl").value,
@@ -472,6 +490,11 @@
     setValue("dailyLimitCount", settings.dailyLimitCount || 5);
     setChecked("captchaEnabled", settings.captchaEnabled);
     setChecked("adminCaptchaEnabled", settings.adminCaptchaEnabled);
+    setValue("captchaProvider", settings.captchaProvider || "hcaptcha");
+    setValue("recaptchaVersion", settings.recaptchaVersion || "v2");
+    setChecked("recaptchaChina", settings.recaptchaChina);
+    setValue("recaptchaThreshold", settings.recaptchaThreshold ?? 0.5);
+    updateRecaptchaOptionsVisibility();
     setValue("captchaSiteKey", settings.captchaSiteKey || "");
     setValue("captchaSecret", settings.captchaSecret || "");
     setValue("captchaVerifyUrl", settings.captchaVerifyUrl || "");
@@ -585,8 +608,10 @@
     try {
       const data = await requestJson(editLogsApiUrl);
       renderEditLogs(data.logs || []);
+      return (data.logs || []).length;
     } catch (error) {
       toast(error.message || "读取修改记录失败");
+      return null;
     }
   }
 

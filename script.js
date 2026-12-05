@@ -24,6 +24,7 @@
   let currentTypeIndex = 0;
   let zCounter = 200;
   let captchaWidgetId = null;
+  let captchaRenderedWith = "";
   let captchaScriptLoading = null;
   let captchaSubmitting = false;
   let securitySettings = {
@@ -32,7 +33,10 @@
     captchaHelp: "",
     dailyLimitEnabled: false,
     dailyLimitCount: 5,
-    requireLoginToPost: false
+    requireLoginToPost: false,
+    captchaProvider: "hcaptcha",
+    recaptchaVersion: "v2",
+    recaptchaChina: false
   };
 
   document.addEventListener("DOMContentLoaded", init);
@@ -582,7 +586,11 @@
     }
 
     if (securitySettings.captchaEnabled && !captchaToken) {
-      showCaptchaDialog();
+      if (securitySettings.captchaProvider === "recaptcha" && securitySettings.recaptchaVersion === "v3") {
+        runRecaptchaV3();
+      } else {
+        showCaptchaDialog();
+      }
       return;
     }
 
@@ -651,8 +659,88 @@
     dialog.hidden = false;
 
     try {
-      await loadHCaptcha();
-      renderHCaptcha();
+      if (securitySettings.captchaProvider === "recaptcha") {
+        await loadRecaptchaScript("explicit");
+        renderRecaptchaV2();
+      } else {
+        await loadHCaptcha();
+        renderHCaptcha();
+      }
+    } catch (error) {
+      console.error(error);
+      toast("验证码加载失败，请稍后再试");
+    }
+  }
+
+  function recaptchaDomain() {
+    return securitySettings.recaptchaChina ? "www.recaptcha.net" : "www.google.com";
+  }
+
+  let recaptchaScriptLoading = null;
+  let recaptchaLoadedMode = "";
+
+  function loadRecaptchaScript(mode) {
+    if (window.grecaptcha && recaptchaLoadedMode === mode) {
+      return Promise.resolve();
+    }
+    if (recaptchaScriptLoading) {
+      return recaptchaScriptLoading;
+    }
+    recaptchaScriptLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      const renderParam = mode === "v3" ? securitySettings.captchaSiteKey : "explicit";
+      script.src = `https://${recaptchaDomain()}/recaptcha/api.js?render=${renderParam}`;
+      script.async = true;
+      script.defer = true;
+      script.onload = () => {
+        recaptchaLoadedMode = mode;
+        resolve();
+      };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+    return recaptchaScriptLoading;
+  }
+
+  function renderRecaptchaV2() {
+    const container = document.getElementById("captchaWidget");
+
+    if (captchaWidgetId !== null && captchaRenderedWith === "recaptcha") {
+      window.grecaptcha.reset(captchaWidgetId);
+      return;
+    }
+
+    captchaWidgetId = window.grecaptcha.render(container, {
+      sitekey: securitySettings.captchaSiteKey,
+      callback: (token) => {
+        submitWish(token);
+      },
+      "expired-callback": () => {
+        toast("验证码已过期，请重新验证");
+      },
+      "error-callback": () => {
+        toast("验证码验证出错，请重试");
+      }
+    });
+    captchaRenderedWith = "recaptcha";
+  }
+
+  async function runRecaptchaV3() {
+    if (!securitySettings.captchaSiteKey) {
+      toast("验证码未配置 Site Key");
+      return;
+    }
+    try {
+      await loadRecaptchaScript("v3");
+      window.grecaptcha.ready(() => {
+        window.grecaptcha
+          .execute(securitySettings.captchaSiteKey, { action: "submit" })
+          .then((token) => submitWish(token))
+          .catch((error) => {
+            console.error(error);
+            toast("验证码验证出错，请重试");
+          });
+      });
     } catch (error) {
       console.error(error);
       toast("验证码加载失败，请稍后再试");
@@ -666,7 +754,12 @@
   }
 
   function resetCaptchaWidget() {
-    if (window.hcaptcha && captchaWidgetId !== null) {
+    if (captchaWidgetId === null) {
+      return;
+    }
+    if (captchaRenderedWith === "recaptcha" && window.grecaptcha) {
+      window.grecaptcha.reset(captchaWidgetId);
+    } else if (window.hcaptcha) {
       window.hcaptcha.reset(captchaWidgetId);
     }
   }
@@ -713,6 +806,7 @@
         toast("验证码验证出错，请重试");
       }
     });
+    captchaRenderedWith = "hcaptcha";
   }
 
   function typeLabel(slug) {

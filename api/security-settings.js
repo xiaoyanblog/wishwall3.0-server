@@ -57,7 +57,10 @@ async function getPublicSettings(res) {
         captchaHelp: settings.captchaHelp,
         dailyLimitEnabled: settings.dailyLimitEnabled,
         dailyLimitCount: settings.dailyLimitCount,
-        requireLoginToPost: settings.requireLoginToPost
+        requireLoginToPost: settings.requireLoginToPost,
+        captchaProvider: settings.captchaProvider,
+        recaptchaVersion: settings.recaptchaVersion,
+        recaptchaChina: settings.recaptchaChina
       }
     });
   } catch (error) {
@@ -70,7 +73,10 @@ async function getPublicSettings(res) {
         captchaHelp: "",
         dailyLimitEnabled: false,
         dailyLimitCount: 5,
-        requireLoginToPost: false
+        requireLoginToPost: false,
+        captchaProvider: "hcaptcha",
+        recaptchaVersion: "v2",
+        recaptchaChina: false
       }
     });
   }
@@ -99,6 +105,10 @@ async function updateSettings(req, res) {
       captcha_verify_url: cleanUrl(body.captchaVerifyUrl, 500),
       captcha_help: cleanText(body.captchaHelp, 300),
       require_login_to_post: Boolean(body.requireLoginToPost),
+      captcha_provider: body.captchaProvider === "recaptcha" ? "recaptcha" : "hcaptcha",
+      recaptcha_version: body.recaptchaVersion === "v3" ? "v3" : "v2",
+      recaptcha_china: Boolean(body.recaptchaChina),
+      recaptcha_threshold: clampThreshold(body.recaptchaThreshold),
       updated_at: new Date().toISOString()
     };
 
@@ -116,7 +126,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -134,6 +144,10 @@ async function loadSettings() {
     captchaVerifyUrl: row.captcha_verify_url || "",
     captchaHelp: row.captcha_help || "",
     requireLoginToPost: Boolean(row.require_login_to_post),
+    captchaProvider: row.captcha_provider === "recaptcha" ? "recaptcha" : "hcaptcha",
+    recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
+    recaptchaChina: Boolean(row.recaptcha_china),
+    recaptchaThreshold: clampThreshold(row.recaptcha_threshold),
     updatedAt: row.updated_at || ""
   };
 }
@@ -150,6 +164,10 @@ function defaultSettings() {
     captchaVerifyUrl: "",
     captchaHelp: "",
     requireLoginToPost: false,
+    captchaProvider: "hcaptcha",
+    recaptchaVersion: "v2",
+    recaptchaChina: false,
+    recaptchaThreshold: 0.5,
     updatedAt: ""
   };
 }
@@ -243,6 +261,14 @@ function cleanUrl(value, maxLength) {
   } catch (error) {
     return "";
   }
+}
+
+function clampThreshold(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return 0.5;
+  }
+  return Math.min(1, Math.max(0, number));
 }
 
 function clampNumber(value, min, max) {

@@ -187,7 +187,7 @@ function buildUpdatePayload(body) {
 const supabaseRequest = require("../lib/localdb").request; // self-hosted: local SQLite on this server (was Supabase)
 
 async function loadSecuritySettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -198,7 +198,11 @@ async function loadSecuritySettings() {
     adminCaptchaEnabled: Boolean(row.admin_captcha_enabled),
     captchaSiteKey: row.captcha_site_key || "",
     captchaSecret: row.captcha_secret || "",
-    captchaVerifyUrl: row.captcha_verify_url || ""
+    captchaVerifyUrl: row.captcha_verify_url || "",
+    captchaProvider: row.captcha_provider === "recaptcha" ? "recaptcha" : "hcaptcha",
+    recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
+    recaptchaChina: Boolean(row.recaptcha_china),
+    recaptchaThreshold: Number.isFinite(Number(row.recaptcha_threshold)) ? Number(row.recaptcha_threshold) : 0.5
   };
 }
 
@@ -207,12 +211,28 @@ function defaultSecuritySettings() {
     adminCaptchaEnabled: false,
     captchaSiteKey: "",
     captchaSecret: "",
-    captchaVerifyUrl: ""
+    captchaVerifyUrl: "",
+    captchaProvider: "hcaptcha",
+    recaptchaVersion: "v2",
+    recaptchaChina: false,
+    recaptchaThreshold: 0.5
   };
 }
 
+function effectiveCaptchaVerifyUrl(settings) {
+  if (settings.captchaVerifyUrl) {
+    return settings.captchaVerifyUrl;
+  }
+  if (settings.captchaProvider === "recaptcha") {
+    return settings.recaptchaChina
+      ? "https://www.recaptcha.net/recaptcha/api/siteverify"
+      : "https://www.google.com/recaptcha/api/siteverify";
+  }
+  return "https://hcaptcha.com/siteverify";
+}
+
 async function verifyCaptcha({ token, settings, ip }) {
-  if (!token || !settings.captchaSecret || !settings.captchaVerifyUrl) {
+  if (!token || !settings.captchaSecret) {
     return false;
   }
 
@@ -225,20 +245,31 @@ async function verifyCaptcha({ token, settings, ip }) {
       params.set("sitekey", settings.captchaSiteKey);
     }
 
-    const response = await fetch(settings.captchaVerifyUrl, {
+    const response = await fetch(effectiveCaptchaVerifyUrl(settings), {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: params.toString()
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !(data.success === true || data.ok === true)) {
-      console.error("Admin captcha verification failed", {
+    const ok = response.ok && (data.success === true || data.ok === true);
+    if (!ok) {
+      console.error("Captcha verification failed", {
         status: response.status,
         errors: data["error-codes"] || data.errors || data.error || null,
         tokenLength: token.length
       });
+      return false;
     }
-    return response.ok && (data.success === true || data.ok === true);
+    // reCAPTCHA v3 returns a score; enforce the configured threshold.
+    if (settings.captchaProvider === "recaptcha" && settings.recaptchaVersion === "v3") {
+      const score = Number(data.score);
+      const threshold = Number.isFinite(Number(settings.recaptchaThreshold)) ? Number(settings.recaptchaThreshold) : 0.5;
+      if (!Number.isFinite(score) || score < threshold) {
+        console.error("Captcha v3 score too low", { score: data.score, threshold });
+        return false;
+      }
+    }
+    return true;
   } catch (error) {
     console.error(error);
     return false;
