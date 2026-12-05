@@ -23,6 +23,10 @@
       title: "留言管理",
       desc: "审核留言、隐藏不合适内容、更新心愿状态，把这面墙照顾得干净又有生命力。"
     },
+    wishDetailPanel: {
+      title: "留言详情",
+      desc: "编辑这条留言的全部内容：正文、分类、状态、达成备注和 AI 回复。"
+    },
     securityPanel: {
       title: "安全管理",
       desc: "配置 IP 记录、每日留言限制和验证码，让公开墙面更稳、更少被刷屏。"
@@ -88,6 +92,7 @@
 
   function bindToolbar() {
     on("refreshBtn", "click", loadWishes);
+    on("backToWishesBtn", "click", backToWishList);
     on("logoutBtn", "click", () => {
       sessionStorage.removeItem(tokenKey);
       redirectToLogin();
@@ -183,21 +188,126 @@
     setText("statDone", done);
   }
 
+  let selectedWish = null;
+
   function renderWishes() {
     const list = document.getElementById("wishList");
     const empty = document.getElementById("emptyState");
-    const template = document.getElementById("wishAdminTemplate");
     const filtered = getFilteredWishes();
 
     list.innerHTML = "";
     filtered.forEach((wish) => {
-      const card = template.content.firstElementChild.cloneNode(true);
-      card.dataset.id = wish.id;
-      fillCard(card, wish);
-      list.appendChild(card);
+      const row = document.createElement("article");
+      row.className = "notification-item user-row wish-row";
+      row.title = "点击查看留言详情";
+
+      const info = document.createElement("div");
+      info.className = "wish-row-main";
+      const pills = document.createElement("div");
+      pills.className = "wish-row-pills";
+      const typePill = document.createElement("span");
+      typePill.className = "type-pill";
+      typePill.textContent = `${typeLabels[wish.type] || wish.type} / ${statusLabels[wish.status] || "无"}`;
+      const visPill = document.createElement("span");
+      visPill.className = `notification-status ${wish.approved ? "sent" : "failed"}`;
+      visPill.textContent = wish.approved ? "公开显示" : "已隐藏";
+      const time = document.createElement("time");
+      time.textContent = formatDate(wish.createdAt);
+      pills.appendChild(typePill);
+      pills.appendChild(visPill);
+      pills.appendChild(time);
+      const content = document.createElement("strong");
+      content.className = "wish-row-content";
+      content.textContent = wish.content || "";
+      const meta = document.createElement("p");
+      const metaParts = [wish.nickname || "匿名"];
+      if (wish.doneImage) {
+        metaParts.push("带照片");
+      }
+      if (wish.status === "done") {
+        metaParts.push("已达成");
+      }
+      meta.textContent = metaParts.join(" · ");
+      info.appendChild(pills);
+      info.appendChild(content);
+      info.appendChild(meta);
+      row.appendChild(info);
+
+      const hint = document.createElement("div");
+      hint.className = "notification-meta";
+      hint.innerHTML = "<span>查看详情 →</span>";
+      row.appendChild(hint);
+
+      row.addEventListener("click", () => openWishDetail(wish));
+      list.appendChild(row);
     });
 
     empty.hidden = filtered.length > 0;
+  }
+
+  function openWishDetail(wish) {
+    selectedWish = wish;
+    renderWishDetail();
+    document.querySelectorAll(".sidebar-menu-btn").forEach((button) => {
+      button.classList.toggle("active", button.dataset.panel === "wishesPanel");
+    });
+    document.querySelectorAll(".admin-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === "wishDetailPanel");
+    });
+    const text = panelText.wishDetailPanel;
+    document.getElementById("panelTitle").textContent = text.title;
+    document.getElementById("panelDesc").textContent = text.desc;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function backToWishList() {
+    selectedWish = null;
+    showPanel("wishesPanel");
+  }
+
+  function renderWishDetail() {
+    if (!selectedWish) {
+      return;
+    }
+    const wish = selectedWish;
+    document.getElementById("wishDetailTitle").textContent =
+      `留言详情 · ${(wish.content || "").slice(0, 20)}`;
+
+    const fields = [
+      ["留言 ID", wish.id],
+      ["昵称", wish.nickname || "匿名"],
+      ["分类", typeLabels[wish.type] || wish.type],
+      ["状态", statusLabels[wish.status] || "无"],
+      ["是否公开", wish.approved ? "公开显示" : "已隐藏"],
+      ["发布时间", formatDate(wish.createdAt)],
+      ["IP", wish.ipRecorded && wish.ipAddress ? wish.ipAddress : "未记录"]
+    ];
+    const grid = document.getElementById("wishDetailInfo");
+    grid.innerHTML = "";
+    fields.forEach(([label, value]) => {
+      const item = document.createElement("div");
+      item.className = "info-item";
+      const dt = document.createElement("span");
+      dt.className = "info-label";
+      dt.textContent = label;
+      const dd = document.createElement("strong");
+      dd.textContent = value;
+      item.appendChild(dt);
+      item.appendChild(dd);
+      grid.appendChild(item);
+    });
+
+    const container = document.getElementById("wishDetailCard");
+    const template = document.getElementById("wishAdminTemplate");
+    container.innerHTML = "";
+    const card = template.content.firstElementChild.cloneNode(true);
+    card.dataset.id = wish.id;
+    fillCard(card, wish);
+    const detailBtn = card.querySelector(".detail-btn");
+    if (detailBtn) {
+      detailBtn.style.display = "none";
+    }
+    container.appendChild(card);
   }
 
   function fillCard(card, wish) {
@@ -252,6 +362,10 @@
       replaceWish(data.wish);
       renderStats();
       renderWishes();
+      if (selectedWish && selectedWish.id === id) {
+        selectedWish = wishes.find((item) => item.id === id) || selectedWish;
+        renderWishDetail();
+      }
       toast("已保存");
     } catch (error) {
       console.error(error);
@@ -272,6 +386,9 @@
       wishes = wishes.filter((item) => item.id !== id);
       renderStats();
       renderWishes();
+      if (selectedWish && selectedWish.id === id) {
+        backToWishList();
+      }
       toast("已删除");
     } catch (error) {
       console.error(error);

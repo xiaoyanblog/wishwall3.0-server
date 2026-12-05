@@ -818,6 +818,31 @@ label {
   border-color: var(--accent);
 }
 
+.wish-row-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wish-row-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.wish-row-pills time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wish-row-content {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 660px;
+}
+
 .user-detail {
   margin-top: 18px;
 }
