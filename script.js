@@ -261,7 +261,7 @@
 
   function keepCardInsideBoard(card) {
     const board = document.getElementById("wishBoard");
-    const margin = window.innerWidth < 768 ? 10 : 16;
+    const margin = window.innerWidth < 768 ? 10 : 8;
     const bounds = getCardBounds(board, card.offsetWidth, card.offsetHeight, margin);
 
     card.style.left = `${clamp(card.offsetLeft, bounds.minLeft, bounds.maxLeft)}px`;
@@ -273,7 +273,7 @@
     const mobile = window.innerWidth < 768;
     const cardW = mobile ? (window.innerWidth < 480 ? 124 : 150) : 230;
     const cardH = wish.doneImage ? (mobile ? 176 : 246) : (mobile ? 112 : 144);
-    const margin = mobile ? 10 : 16;
+    const margin = mobile ? 10 : 8;
     const bounds = getCardBounds(board, cardW, cardH, margin);
     const position = wish.position || randomPosition(bounds);
 
@@ -364,7 +364,7 @@
       const boardW = board.offsetWidth;
       const cardW = card.offsetWidth;
       const cardH = card.offsetHeight;
-      const margin = window.innerWidth < 768 ? 10 : 16;
+      const margin = window.innerWidth < 768 ? 10 : 8;
       const bounds = getCardBounds(board, cardW, cardH, margin);
       let nextLeft = origX + event.clientX - startX;
       let nextTop = origY + event.clientY - startY;

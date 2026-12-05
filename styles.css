@@ -471,8 +471,9 @@ button {
 .wish-board {
   position: relative;
   width: 100vw;
-  height: calc(100vh - 220px);
-  min-height: 430px;
+  height: calc(100vh - 176px);
+  height: calc(100dvh - 176px);
+  min-height: 460px;
   margin-left: calc(50% - 50vw);
   overflow: visible;
 }
