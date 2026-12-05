@@ -1164,7 +1164,7 @@
       row.className = "notification-item";
       row.innerHTML = `
         <div>
-          <span class="notification-status ${escapeHtml(item.status || "")}">${notificationStatusText(item.status)}</span>
+          <span class="notification-status ${escapeHtml(item.status || "")}">${escapeHtml(notificationStatusText(item.status))}</span>
           <strong>${escapeHtml(item.subject || "通知")}</strong>
           <p>${escapeHtml(item.recipientEmail || "")}</p>
           ${item.errorMessage ? `<p class="notification-error">${escapeHtml(item.errorMessage)}</p>` : ""}
