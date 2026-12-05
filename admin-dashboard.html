@@ -19,6 +19,8 @@
         <button class="sidebar-menu-btn" type="button" data-panel="securityPanel">安全管理</button>
         <button class="sidebar-menu-btn" type="button" data-panel="notificationPanel">通知管理</button>
         <button class="sidebar-menu-btn" type="button" data-panel="dataPanel">数据迁移</button>
+        <button class="sidebar-menu-btn" type="button" data-panel="editLogPanel">修改记录</button>
+        <button class="sidebar-menu-btn" type="button" data-panel="usersPanel">用户管理</button>
       </nav>
       <div class="sidebar-actions">
         <a class="home-link" href="./index.html">返回标签墙</a>
@@ -318,6 +320,36 @@
           <h2>另一种方式：直接拷贝数据库文件</h2>
           <p>也可以停服务后把服务器上的 <code>data/wishwall.db</code> 文件拷到新服务器相同位置，效果一样。适合整机迁移；只想搬数据时用上面的导出/导入更方便。</p>
         </article>
+      </section>
+
+      <section class="admin-panel security-panel" id="editLogPanel">
+        <div class="inbox-heading">
+          <div>
+            <h2>游客修改记录</h2>
+            <p>这里记录注册游客在个人中心修改或删除自己留言的历史：谁、什么时候、改前和改后的内容。最多显示最近 200 条。</p>
+          </div>
+          <button class="quiet-btn" id="reloadEditLogsBtn" type="button">刷新</button>
+        </div>
+        <div class="notification-list" id="editLogList" aria-live="polite"></div>
+        <div class="empty-state" id="editLogEmptyState" hidden>
+          <h2>还没有修改记录</h2>
+          <p>等有游客在个人中心修改或删除自己的留言，这里就会出现记录。</p>
+        </div>
+      </section>
+
+      <section class="admin-panel security-panel" id="usersPanel">
+        <div class="inbox-heading">
+          <div>
+            <h2>注册用户</h2>
+            <p>封禁后用户立即无法登录、已有会话失效，但留言保留；删除用户会连同他名下的留言一并删除，无法恢复。</p>
+          </div>
+          <button class="quiet-btn" id="reloadUsersBtn" type="button">刷新</button>
+        </div>
+        <div class="notification-list" id="userList" aria-live="polite"></div>
+        <div class="empty-state" id="userEmptyState" hidden>
+          <h2>还没有注册用户</h2>
+          <p>等有游客注册账号后，这里会列出全部用户。</p>
+        </div>
       </section>
     </div>
   </main>

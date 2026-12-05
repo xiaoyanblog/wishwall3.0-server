@@ -741,6 +741,25 @@ label {
   color: var(--danger) !important;
 }
 
+.edit-log-old {
+  color: var(--danger) !important;
+}
+
+.edit-log-new {
+  color: var(--success) !important;
+}
+
+.user-actions {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.danger-btn {
+  color: var(--danger);
+  border-color: rgba(201, 75, 75, 0.4);
+}
+
 .notification-meta {
   display: grid;
   align-content: start;

@@ -200,6 +200,9 @@ async function login(req, res) {
   if (!user || !verifyPassword(password, user.password_hash)) {
     return res.status(401).json({ error: "邮箱或密码不正确" });
   }
+  if (user.banned) {
+    return res.status(403).json({ error: "该账号已被封禁，请联系管理员" });
+  }
 
   const token = createSession(user.id);
   return res.status(200).json({ token, user: publicUser(user) });
@@ -241,7 +244,7 @@ async function updateMyWish(req, res, wishId) {
     return res.status(415).json({ error: "Content-Type must be application/json" });
   }
   const db = getDb();
-  const wish = db.prepare("SELECT id FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
+  const wish = db.prepare("SELECT id, content, done_image FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
   if (!wish) {
     return res.status(404).json({ error: "留言不存在或不属于你" });
   }
@@ -264,6 +267,20 @@ async function updateMyWish(req, res, wishId) {
 
   const sets = Object.keys(updates).map((key) => `${key} = ?`).join(", ");
   db.prepare(`UPDATE wishes SET ${sets} WHERE id = ? AND user_id = ?`).run(...Object.values(updates), wishId, user.id);
+
+  const newContent = updates.content !== undefined ? updates.content : wish.content;
+  const newImage = updates.done_image !== undefined ? updates.done_image : wish.done_image;
+  if (newContent !== wish.content || newImage !== wish.done_image) {
+    recordEditLog(db, {
+      wishId,
+      user,
+      action: "update",
+      oldContent: wish.content,
+      newContent,
+      oldDoneImage: wish.done_image,
+      newDoneImage: newImage
+    });
+  }
   return res.status(200).json({ ok: true });
 }
 
@@ -272,11 +289,43 @@ function deleteMyWish(req, res, wishId) {
   if (!user) {
     return res.status(401).json({ error: "未登录" });
   }
-  const result = getDb().prepare("DELETE FROM wishes WHERE id = ? AND user_id = ?").run(wishId, user.id);
-  if (!result.changes) {
+  const db = getDb();
+  const wish = db.prepare("SELECT id, content, done_image FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
+  if (!wish) {
     return res.status(404).json({ error: "留言不存在或不属于你" });
   }
+  db.prepare("DELETE FROM wishes WHERE id = ? AND user_id = ?").run(wishId, user.id);
+  recordEditLog(db, {
+    wishId,
+    user,
+    action: "delete",
+    oldContent: wish.content,
+    newContent: "",
+    oldDoneImage: wish.done_image,
+    newDoneImage: ""
+  });
   return res.status(200).json({ ok: true });
+}
+
+function recordEditLog(db, entry) {
+  try {
+    db.prepare(
+      "INSERT INTO wish_edit_logs (id, wish_id, user_id, user_email, action, old_content, new_content, old_done_image, new_done_image, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).run(
+      crypto.randomUUID(),
+      entry.wishId,
+      entry.user.id,
+      entry.user.email || "",
+      entry.action,
+      entry.oldContent || "",
+      entry.newContent || "",
+      entry.oldDoneImage || "",
+      entry.newDoneImage || "",
+      new Date().toISOString()
+    );
+  } catch (error) {
+    console.error("recordEditLog failed", error);
+  }
 }
 
 // --- helpers (same conventions as api/wishes.js) ---

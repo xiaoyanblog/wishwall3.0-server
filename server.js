@@ -48,9 +48,11 @@ const API_ROUTES = {
   "/api/security-settings": require("./api/security-settings"),
   "/api/notification-settings": require("./api/notification-settings"),
   "/api/backup": require("./api/backup"),
-  "/api/backup-settings": require("./api/backup-settings")
+  "/api/backup-settings": require("./api/backup-settings"),
+  "/api/edit-logs": require("./api/edit-logs")
 };
 const authHandler = require("./api/auth");
+const usersHandler = require("./api/users");
 
 // Static serving is allowlist-based: only these extensions are ever
 // served, dotfiles/dot-directories (/.env, /.git, ...) are always
@@ -123,7 +125,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   const pathname = decodeURIComponent(parsed.pathname);
-  const handler = API_ROUTES[pathname] || (pathname.startsWith("/api/auth/") ? authHandler : undefined);
+  const handler =
+    API_ROUTES[pathname] ||
+    (pathname.startsWith("/api/auth/")
+      ? authHandler
+      : pathname === "/api/users" || pathname.startsWith("/api/users/")
+        ? usersHandler
+        : undefined);
 
   if (handler) {
     req.query = Object.fromEntries(parsed.searchParams.entries());

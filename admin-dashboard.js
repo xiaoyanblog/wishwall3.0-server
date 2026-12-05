@@ -4,6 +4,8 @@
   const apiUrl = "/api/admin-wishes";
   const securityApiUrl = "/api/security-settings";
   const notificationApiUrl = "/api/notification-settings";
+  const editLogsApiUrl = "/api/edit-logs";
+  const usersApiUrl = "/api/users";
   const loginUrl = "./admin.html";
   const tokenKey = "wishWallAdminToken";
   const typeLabels = {
@@ -32,6 +34,14 @@
     dataPanel: {
       title: "数据迁移",
       desc: "导出一份 JSON 备份，换服务器时在新后台导入即可搬走全部数据。"
+    },
+    editLogPanel: {
+      title: "修改记录",
+      desc: "查看注册游客在个人中心修改或删除自己留言的历史，改前改后都有留痕。"
+    },
+    usersPanel: {
+      title: "用户管理",
+      desc: "查看注册游客账号，可以封禁或删除用户；删除用户会一并删除他名下的留言。"
     }
   };
 
@@ -51,9 +61,13 @@
     bindSecurityForm();
     bindNotificationForm();
     bindDataPanel();
+    on("reloadEditLogsBtn", "click", loadEditLogs);
+    on("reloadUsersBtn", "click", loadUsers);
     loadWishes();
     loadSecuritySettings();
     loadNotificationSettings();
+    loadEditLogs();
+    loadUsers();
   }
 
   function bindMenu() {
@@ -121,6 +135,13 @@
 
     document.getElementById("panelTitle").textContent = text.title;
     document.getElementById("panelDesc").textContent = text.desc;
+
+    if (panelId === "editLogPanel") {
+      loadEditLogs();
+    }
+    if (panelId === "usersPanel") {
+      loadUsers();
+    }
   }
 
   async function loadWishes() {
@@ -415,6 +436,155 @@
     document.querySelectorAll("[data-provider-card]").forEach((card) => {
       card.hidden = card.dataset.providerCard !== provider;
     });
+  }
+
+  async function loadEditLogs() {
+    const list = document.getElementById("editLogList");
+    if (!list) {
+      return;
+    }
+    try {
+      const data = await requestJson(editLogsApiUrl);
+      renderEditLogs(data.logs || []);
+    } catch (error) {
+      toast(error.message || "读取修改记录失败");
+    }
+  }
+
+  function renderEditLogs(logs) {
+    const list = document.getElementById("editLogList");
+    const empty = document.getElementById("editLogEmptyState");
+    if (!list || !empty) {
+      return;
+    }
+
+    list.innerHTML = "";
+    logs.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = "notification-item";
+      const isDelete = item.action === "delete";
+      let detail = "";
+      if (isDelete) {
+        detail = `<p class="edit-log-old">被删除的内容：${escapeHtml(item.oldContent || "")}</p>`;
+        if (item.oldDoneImage) {
+          detail += `<p>原照片：${escapeHtml(item.oldDoneImage)}</p>`;
+        }
+      } else {
+        if (item.oldContent !== item.newContent) {
+          detail += `<p class="edit-log-old">改前：${escapeHtml(item.oldContent || "")}</p>`;
+          detail += `<p class="edit-log-new">改后：${escapeHtml(item.newContent || "")}</p>`;
+        }
+        if (item.oldDoneImage !== item.newDoneImage) {
+          detail += `<p>照片：${escapeHtml(item.oldDoneImage || "（无）")} → ${escapeHtml(item.newDoneImage || "（无）")}</p>`;
+        }
+      }
+      row.innerHTML = `
+        <div>
+          <span class="notification-status ${isDelete ? "failed" : "sent"}">${isDelete ? "删除留言" : "修改留言"}</span>
+          <strong>${escapeHtml(item.userEmail || "未知用户")}</strong>
+          ${detail}
+        </div>
+        <div class="notification-meta">
+          <time>${formatDate(item.createdAt)}</time>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+
+    empty.hidden = logs.length > 0;
+  }
+
+  async function loadUsers() {
+    const list = document.getElementById("userList");
+    if (!list) {
+      return;
+    }
+    try {
+      const data = await requestJson(usersApiUrl);
+      renderUsers(data.users || []);
+    } catch (error) {
+      toast(error.message || "读取用户列表失败");
+    }
+  }
+
+  function renderUsers(users) {
+    const list = document.getElementById("userList");
+    const empty = document.getElementById("userEmptyState");
+    if (!list || !empty) {
+      return;
+    }
+
+    list.innerHTML = "";
+    users.forEach((user) => {
+      const row = document.createElement("article");
+      row.className = "notification-item";
+
+      const info = document.createElement("div");
+      const status = document.createElement("span");
+      status.className = `notification-status ${user.banned ? "failed" : "sent"}`;
+      status.textContent = user.banned ? "已封禁" : "正常";
+      const name = document.createElement("strong");
+      name.textContent = user.nickname || "（无昵称）";
+      const detail = document.createElement("p");
+      detail.textContent = `${user.email} · 注册于 ${formatDate(user.createdAt)} · 留言 ${user.wishCount} 条`;
+      info.appendChild(status);
+      info.appendChild(name);
+      info.appendChild(detail);
+      row.appendChild(info);
+
+      const actions = document.createElement("div");
+      actions.className = "notification-meta user-actions";
+
+      const banBtn = document.createElement("button");
+      banBtn.type = "button";
+      banBtn.className = "quiet-btn";
+      banBtn.textContent = user.banned ? "解封" : "封禁";
+      banBtn.addEventListener("click", async () => {
+        const actionText = user.banned ? "解封" : "封禁";
+        if (!user.banned && !window.confirm(`确定要封禁 ${user.email} 吗？封禁后该用户立即无法登录，已登录的会话也会失效。`)) {
+          return;
+        }
+        banBtn.disabled = true;
+        try {
+          await requestJson(`${usersApiUrl}/${user.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ banned: !user.banned })
+          });
+          toast(`已${actionText}该用户`);
+          loadUsers();
+        } catch (error) {
+          toast(error.message || `${actionText}失败`);
+          banBtn.disabled = false;
+        }
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "quiet-btn danger-btn";
+      delBtn.textContent = "删除";
+      delBtn.addEventListener("click", async () => {
+        if (!window.confirm(`确定要删除用户 ${user.email} 吗？该账号和他名下的 ${user.wishCount} 条留言都会一并删除，无法恢复。`)) {
+          return;
+        }
+        delBtn.disabled = true;
+        try {
+          await requestJson(`${usersApiUrl}/${user.id}`, { method: "DELETE" });
+          toast("用户已删除");
+          loadUsers();
+          loadWishes();
+        } catch (error) {
+          toast(error.message || "删除失败");
+          delBtn.disabled = false;
+        }
+      });
+
+      actions.appendChild(banBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+
+    empty.hidden = users.length > 0;
   }
 
   function renderNotificationLogs() {
