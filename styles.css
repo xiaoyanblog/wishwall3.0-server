@@ -21,6 +21,13 @@
   box-sizing: border-box;
 }
 
+/* The hidden attribute must always win over class display rules
+   (e.g. .about-tab sets display:inline-block, which otherwise
+   overrides the browser's built-in [hidden] style). */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   min-height: 100%;
