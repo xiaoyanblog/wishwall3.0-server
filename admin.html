@@ -28,9 +28,14 @@
         <input id="adminToken" type="password" placeholder="管理口令" autocomplete="current-password" required>
         <button id="loginButton" type="submit">进入后台</button>
       </form>
-      <div class="login-captcha" id="loginCaptcha" hidden>
-        <p id="loginCaptchaHint">请先完成验证码</p>
-        <div class="captcha-widget" id="loginCaptchaWidget"></div>
+      <div class="captcha-dialog" id="loginCaptcha" hidden>
+        <div class="captcha-card">
+          <button class="captcha-close" id="loginCaptchaClose" type="button" aria-label="关闭验证码">×</button>
+          <p class="eyebrow">Verification</p>
+          <h2>完成验证码后登录</h2>
+          <p id="loginCaptchaHint">请先完成验证码</p>
+          <div class="captcha-widget" id="loginCaptchaWidget"></div>
+        </div>
       </div>
     </section>
   </main>

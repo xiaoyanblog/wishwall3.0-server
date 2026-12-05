@@ -18,18 +18,14 @@
   }
 
   if (window.WishCaptcha) {
-    WishCaptcha.init("forgot", document.getElementById("captchaSlot")).catch(function () {});
+    WishCaptcha.init("forgot").catch(function () {});
   }
 
   async function captchaTokenFor(act) {
     if (!window.WishCaptcha || !WishCaptcha.isRequired(act)) {
       return "";
     }
-    var value = await WishCaptcha.getToken(act);
-    if (!value) {
-      throw new Error("请先完成验证码");
-    }
-    return value;
+    return WishCaptcha.requestToken(act);
   }
 
   var sendCodeBtn = document.getElementById("resetSendCodeBtn");
@@ -55,7 +51,6 @@
     sendCodeBtn.textContent = "发送中...";
     try {
       var data = await postJson("./api/auth/forgot-password", { email: email, captchaToken: await captchaTokenFor("forgot") });
-      if (window.WishCaptcha) { WishCaptcha.reset(); }
       okEl.textContent = data.message || "验证码已发送，请查收邮箱";
       okEl.hidden = false;
       countdown = 60;

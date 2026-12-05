@@ -436,6 +436,42 @@ button {
   font-size: 14px;
 }
 
+.wall-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: var(--space-3);
+  text-align: left;
+}
+
+.wall-header .page-title {
+  font-size: 22px;
+}
+
+.wall-header .page-title::after {
+  content: none;
+}
+
+.wall-header .page-desc {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.wall-header .wish-tabs {
+  margin-bottom: 0;
+  pointer-events: auto;
+}
+
+/* 中等宽度下筛选按钮另起一行，避免被右上角固定导航遮挡 */
+@media (max-width: 1500px) {
+  .wall-header .wish-tabs {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .wish-tabs {
   display: flex;
   justify-content: center;
@@ -471,8 +507,9 @@ button {
 .wish-board {
   position: relative;
   width: 100vw;
-  height: calc(100vh - 176px);
-  height: calc(100dvh - 176px);
+  z-index: 1;
+  height: calc(100vh - 76px);
+  height: calc(100dvh - 76px);
   min-height: 460px;
   margin-left: calc(50% - 50vw);
   overflow: visible;
@@ -1174,7 +1211,7 @@ button {
   }
 
   .wish-board {
-    height: calc(100vh - 246px);
+    height: calc(100vh - 160px);
     min-height: 360px;
     overflow: visible;
   }

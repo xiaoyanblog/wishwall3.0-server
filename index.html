@@ -18,17 +18,18 @@
   </nav>
 
   <main class="container">
-    <header class="page-header">
-      <h1 class="page-title">便签墙</h1>
-      <p class="page-desc">按住便签上方的小圆点拖一拖，藏在后面的故事也会露出来。</p>
+    <header class="page-header wall-header">
+      <div class="page-heading">
+        <h1 class="page-title">便签墙</h1>
+        <p class="page-desc">按住便签上方的小圆点拖一拖，藏在后面的故事也会露出来。</p>
+      </div>
+      <div class="wish-tabs" id="wishTabs">
+        <button class="wish-tab active" type="button" data-filter="all">全部</button>
+        <button class="wish-tab" type="button" data-filter="love">Love</button>
+        <button class="wish-tab" type="button" data-filter="wish">心愿</button>
+        <button class="wish-tab" type="button" data-filter="feedback">反馈</button>
+      </div>
     </header>
-
-    <div class="wish-tabs" id="wishTabs">
-      <button class="wish-tab active" type="button" data-filter="all">全部</button>
-      <button class="wish-tab" type="button" data-filter="love">Love</button>
-      <button class="wish-tab" type="button" data-filter="wish">心愿</button>
-      <button class="wish-tab" type="button" data-filter="feedback">反馈</button>
-    </div>
 
     <section class="wish-board" id="wishBoard" aria-live="polite">
       <div class="wish-empty" id="wishEmpty">

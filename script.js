@@ -262,7 +262,7 @@
   function keepCardInsideBoard(card) {
     const board = document.getElementById("wishBoard");
     const margin = window.innerWidth < 768 ? 10 : 8;
-    const bounds = getCardBounds(board, card.offsetWidth, card.offsetHeight, margin);
+    const bounds = getCardBounds(board, card.offsetWidth, card.offsetHeight, margin, 76);
 
     card.style.left = `${clamp(card.offsetLeft, bounds.minLeft, bounds.maxLeft)}px`;
     card.style.top = `${clamp(card.offsetTop, bounds.minTop, bounds.maxTop)}px`;
@@ -285,13 +285,13 @@
     card.style.animation = `wishCardIn 0.4s ease ${index * 35}ms forwards`;
   }
 
-  function getCardBounds(board, cardW, cardH, margin) {
+  function getCardBounds(board, cardW, cardH, margin, topOverhang = 0) {
     let maxLeft = Math.max(margin, board.offsetWidth - cardW - margin);
     let maxTop = Math.max(margin, board.offsetHeight - cardH - margin);
 
     return {
       minLeft: margin,
-      minTop: margin,
+      minTop: margin - topOverhang,
       maxLeft: Math.max(margin, maxLeft),
       maxTop: Math.max(margin, maxTop)
     };
@@ -365,7 +365,7 @@
       const cardW = card.offsetWidth;
       const cardH = card.offsetHeight;
       const margin = window.innerWidth < 768 ? 10 : 8;
-      const bounds = getCardBounds(board, cardW, cardH, margin);
+      const bounds = getCardBounds(board, cardW, cardH, margin, 76);
       let nextLeft = origX + event.clientX - startX;
       let nextTop = origY + event.clientY - startY;
 

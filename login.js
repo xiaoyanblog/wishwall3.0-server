@@ -19,7 +19,7 @@
   var errorEl = document.getElementById("loginError");
 
   if (window.WishCaptcha) {
-    WishCaptcha.init("login", document.getElementById("captchaSlot")).catch(function () {});
+    WishCaptcha.init("login").catch(function () {});
   }
 
   loginForm.addEventListener("submit", async function (event) {
@@ -31,10 +31,7 @@
     try {
       var captchaToken = "";
       if (window.WishCaptcha && WishCaptcha.isRequired("login")) {
-        captchaToken = await WishCaptcha.getToken("login");
-        if (!captchaToken) {
-          throw new Error("请先完成验证码");
-        }
+        captchaToken = await WishCaptcha.requestToken("login");
       }
       var response = await fetch("./api/auth/login", {
         method: "POST",
@@ -51,7 +48,6 @@
       store(NICK_KEY, (data.user && data.user.nickname) || "");
       window.location.replace("./account.html");
     } catch (error) {
-      if (window.WishCaptcha) { WishCaptcha.reset(); }
       errorEl.textContent = error.message;
       errorEl.hidden = false;
       btn.disabled = false;

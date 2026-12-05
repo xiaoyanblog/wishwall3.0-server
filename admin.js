@@ -15,6 +15,7 @@
   let captchaWidgetId = null;
   let captchaScriptLoading = null;
   let captchaResponseToken = "";
+  let pendingLoginToken = null;
   let securitySettingsLoading = null;
 
   document.addEventListener("DOMContentLoaded", init);
@@ -46,7 +47,7 @@
     }
 
     if (securitySettings.adminCaptchaEnabled && !captchaResponseToken) {
-      showError("请先完成验证码");
+      pendingLoginToken = token;
       await showCaptcha();
       return;
     }
@@ -82,10 +83,6 @@
         ...securitySettings,
         ...(data.settings || {})
       };
-
-      if (securitySettings.adminCaptchaEnabled) {
-        await showCaptcha();
-      }
     } catch (error) {
       console.error(error);
     }
@@ -160,10 +157,8 @@
     widget.addEventListener("statechange", (event) => {
       if (event.detail && event.detail.state === "verified" && event.detail.payload) {
         captchaResponseToken = event.detail.payload;
-        if (hint) {
-          hint.textContent = "验证完成，请点击「进入后台」";
-        }
         clearError();
+        finishCaptchaDialog();
       } else if (event.detail && event.detail.state === "error") {
         showError("验证失败，请重试");
       }
@@ -207,6 +202,7 @@
       callback: (token) => {
         captchaResponseToken = token;
         clearError();
+        finishCaptchaDialog();
       },
       "expired-callback": () => {
         captchaResponseToken = "";
@@ -215,6 +211,39 @@
       "error-callback": () => {
         captchaResponseToken = "";
         showError("验证码验证出错，请重试");
+      }
+    });
+  }
+
+  function finishCaptchaDialog() {
+    const captcha = document.getElementById("loginCaptcha");
+    if (captcha) {
+      captcha.hidden = true;
+    }
+    if (pendingLoginToken) {
+      const token = pendingLoginToken;
+      pendingLoginToken = null;
+      login(token);
+    }
+  }
+
+  function cancelCaptchaDialog() {
+    const captcha = document.getElementById("loginCaptcha");
+    if (captcha) {
+      captcha.hidden = true;
+    }
+    pendingLoginToken = null;
+  }
+
+  const loginCaptchaClose = document.getElementById("loginCaptchaClose");
+  if (loginCaptchaClose) {
+    loginCaptchaClose.addEventListener("click", cancelCaptchaDialog);
+  }
+  const loginCaptchaDialog = document.getElementById("loginCaptcha");
+  if (loginCaptchaDialog) {
+    loginCaptchaDialog.addEventListener("click", (event) => {
+      if (event.target === loginCaptchaDialog) {
+        cancelCaptchaDialog();
       }
     });
   }
