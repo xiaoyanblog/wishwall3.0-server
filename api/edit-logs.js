@@ -2,6 +2,7 @@
 // made from the personal center). Read-only list, newest first.
 
 const crypto = require("crypto");
+const { isSessionAdmin } = require("../lib/admin-auth");
 const { getDb } = require("../lib/localdb");
 
 const authFailures = new Map();
@@ -73,7 +74,7 @@ function isAuthorized(req) {
   const auth = req.headers.authorization || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const headerToken = req.headers["x-admin-token"] || "";
-  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token);
+  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token) || isSessionAdmin(req);
 }
 
 function safeTokenEqual(provided, expected) {

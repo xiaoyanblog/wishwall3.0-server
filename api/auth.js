@@ -76,6 +76,7 @@ function publicUser(user) {
     email: user.email,
     nickname: user.nickname || "",
     recoveryEmail: user.recovery_email || "",
+    role: user.role || "user",
     createdAt: user.created_at
   };
 }

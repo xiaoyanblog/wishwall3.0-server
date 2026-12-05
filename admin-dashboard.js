@@ -879,6 +879,12 @@
       }
       detail.textContent = parts.join(" · ");
       info.appendChild(status);
+      if (user.role === "admin") {
+        const roleBadge = document.createElement("span");
+        roleBadge.className = "notification-status sent";
+        roleBadge.textContent = "管理员";
+        info.appendChild(roleBadge);
+      }
       info.appendChild(name);
       info.appendChild(detail);
       row.appendChild(info);
@@ -937,12 +943,14 @@
       : "该用户状态正常。";
     document.getElementById("detailNickname").value = user.nickname || "";
     document.getElementById("detailRecoveryEmail").value = user.recoveryEmail || "";
+    document.getElementById("detailRole").value = user.role === "admin" ? "admin" : "user";
     document.getElementById("banUserBtn").textContent = user.banned ? "解封" : "封禁";
 
     const fields = [
       ["账号邮箱", user.email],
       ["保密邮箱", user.recoveryEmail || "未设置"],
       ["状态", user.banned ? "已封禁" : "正常"],
+      ["角色", user.role === "admin" ? "管理员" : "普通用户"],
       ["留言数量", `${user.wishCount} 条`],
       ["注册时间", formatDate(user.createdAt)],
       ["注册 IP", user.registerIp || "未记录"],
@@ -1061,7 +1069,8 @@
           method: "PATCH",
           body: JSON.stringify({
             nickname: document.getElementById("detailNickname").value.trim(),
-            recoveryEmail: document.getElementById("detailRecoveryEmail").value.trim()
+            recoveryEmail: document.getElementById("detailRecoveryEmail").value.trim(),
+            role: document.getElementById("detailRole").value
           })
         });
         toast("资料已保存");
@@ -1375,7 +1384,9 @@
   }
 
   function getToken() {
-    return sessionStorage.getItem(tokenKey) || "";
+    // The master ADMIN_TOKEN (session) or a logged-in admin-role
+    // visitor account (localStorage) both work.
+    return sessionStorage.getItem(tokenKey) || localStorage.getItem("wishwall_user_token") || "";
   }
 
   function setText(id, value) {

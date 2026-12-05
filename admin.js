@@ -21,6 +21,21 @@
   document.addEventListener("DOMContentLoaded", init);
 
   async function init() {
+    // A registered user with the admin role can go straight in.
+    try {
+      const userToken = window.localStorage.getItem("wishwall_user_token");
+      if (userToken) {
+        const meResponse = await fetch("/api/auth/me", {
+          headers: { Authorization: "Bearer " + userToken }
+        });
+        const meData = await meResponse.json().catch(() => ({}));
+        if (meResponse.ok && meData.user && meData.user.role === "admin") {
+          window.location.href = dashboardUrl;
+          return;
+        }
+      }
+    } catch (error) { /* fall through to the token form */ }
+
     const form = document.getElementById("loginForm");
     const input = document.getElementById("adminToken");
 

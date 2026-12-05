@@ -10,6 +10,7 @@
 // daily rate limit and are meaningless on a new server.
 
 const crypto = require("crypto");
+const { isSessionAdmin } = require("../lib/admin-auth");
 const { logAdminAction } = require("../lib/admin-log");
 
 const { request: dbRequest } = require("../lib/localdb");
@@ -157,7 +158,7 @@ function isAuthorized(req) {
   const auth = req.headers.authorization || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const headerToken = req.headers["x-admin-token"] || "";
-  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token);
+  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token) || isSessionAdmin(req);
 }
 
 function safeTokenEqual(provided, expected) {

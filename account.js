@@ -53,6 +53,10 @@
       "账号：" + data.user.email + "（昵称：" + (data.user.nickname || "未设置") + "）";
     document.getElementById("profileNickname").value = data.user.nickname || "";
     document.getElementById("profileRecoveryEmail").value = data.user.recoveryEmail || "";
+    var adminEntry = document.getElementById("adminEntryBtn");
+    if (adminEntry) {
+      adminEntry.hidden = data.user.role !== "admin";
+    }
     return data.user;
   }
 

@@ -2,6 +2,7 @@
 // delete (account + sessions + their wishes).
 
 const crypto = require("crypto");
+const { isSessionAdmin } = require("../lib/admin-auth");
 const { getDb } = require("../lib/localdb");
 const { logAdminAction } = require("../lib/admin-log");
 
@@ -66,6 +67,7 @@ function mapUser(row) {
     lastLoginAt: row.last_login_at || "",
     lastLoginIp: row.last_login_ip || "",
     banned: Boolean(row.banned),
+    role: row.role || "user",
     wishCount: row.wish_count ?? 0,
     createdAt: row.created_at
   };
@@ -88,7 +90,7 @@ function listUsers(res, params) {
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const rows = getDb()
     .prepare(
-      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.created_at,
+      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.role, u.created_at,
               (SELECT COUNT(*) FROM wishes w WHERE w.user_id = u.id) AS wish_count
        FROM users u ${where} ORDER BY u.created_at DESC LIMIT 500`
     )
@@ -101,7 +103,7 @@ function userDetail(res, userId) {
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.created_at,
+      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.role, u.created_at,
               (SELECT COUNT(*) FROM wishes w WHERE w.user_id = u.id) AS wish_count
        FROM users u WHERE u.id = ?`
     )
@@ -139,7 +141,7 @@ async function updateUser(req, res, userId) {
   }
   const body = await readJson(req);
   const db = getDb();
-  const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
+  const user = db.prepare("SELECT id, role FROM users WHERE id = ?").get(userId);
   if (!user) {
     return res.status(404).json({ error: "用户不存在" });
   }
@@ -154,6 +156,12 @@ async function updateUser(req, res, userId) {
   }
 
   const updates = {};
+  if (body.role !== undefined) {
+    if (body.role !== "user" && body.role !== "admin") {
+      return res.status(400).json({ error: "角色不正确" });
+    }
+    updates.role = body.role;
+  }
   if (body.nickname !== undefined) {
     const nickname = String(body.nickname || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
     if (!nickname) {
@@ -173,7 +181,11 @@ async function updateUser(req, res, userId) {
   }
   const sets = Object.keys(updates).map((key) => `${key} = ?`).join(", ");
   db.prepare(`UPDATE users SET ${sets} WHERE id = ?`).run(...Object.values(updates), userId);
-  logAdminAction("编辑用户资料", userLabel(db, userId));
+  if (updates.role !== undefined && updates.role !== (user.role || "user")) {
+    logAdminAction(updates.role === "admin" ? "设为管理员" : "取消管理员", userLabel(db, userId));
+  } else {
+    logAdminAction("编辑用户资料", userLabel(db, userId));
+  }
   return res.status(200).json({ ok: true });
 }
 
@@ -231,7 +243,7 @@ function isAuthorized(req) {
   const auth = req.headers.authorization || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const headerToken = req.headers["x-admin-token"] || "";
-  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token);
+  return safeTokenEqual(bearer, token) || safeTokenEqual(headerToken, token) || isSessionAdmin(req);
 }
 
 function safeTokenEqual(provided, expected) {
