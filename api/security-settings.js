@@ -96,28 +96,43 @@ async function updateSettings(req, res) {
     const body = await readJson(req);
     const provider = body.captchaProvider === "recaptcha" ? "recaptcha" : "hcaptcha";
     const current = await loadSettings();
+    const version = body.recaptchaVersion === "v3" ? "v3" : "v2";
     const bodyProfiles = body.captchaProfiles && typeof body.captchaProfiles === "object" ? body.captchaProfiles : null;
+    const pickProfile = (incoming, fallback) => ({
+      site_key: cleanText(incoming?.siteKey ?? fallback.siteKey, 300),
+      secret: cleanText(incoming?.secret ?? fallback.secret, 500),
+      verify_url: cleanUrl(incoming?.verifyUrl ?? fallback.verifyUrl, 500)
+    });
     const profiles = {
-      hcaptcha: {
-        site_key: cleanText(bodyProfiles?.hcaptcha?.siteKey ?? current.captchaProfiles.hcaptcha.siteKey, 300),
-        secret: cleanText(bodyProfiles?.hcaptcha?.secret ?? current.captchaProfiles.hcaptcha.secret, 500),
-        verify_url: cleanUrl(bodyProfiles?.hcaptcha?.verifyUrl ?? current.captchaProfiles.hcaptcha.verifyUrl, 500)
-      },
-      recaptcha: {
-        site_key: cleanText(bodyProfiles?.recaptcha?.siteKey ?? current.captchaProfiles.recaptcha.siteKey, 300),
-        secret: cleanText(bodyProfiles?.recaptcha?.secret ?? current.captchaProfiles.recaptcha.secret, 500),
-        verify_url: cleanUrl(bodyProfiles?.recaptcha?.verifyUrl ?? current.captchaProfiles.recaptcha.verifyUrl, 500)
-      }
+      hcaptcha: pickProfile(bodyProfiles?.hcaptcha, current.captchaProfiles.hcaptcha),
+      recaptchaV2: pickProfile(bodyProfiles?.recaptchaV2, current.captchaProfiles.recaptchaV2),
+      recaptchaV3: pickProfile(bodyProfiles?.recaptchaV3, current.captchaProfiles.recaptchaV3)
     };
+
+    // A caller sending only the version-agnostic recaptcha profile fills
+    // the profile of the version it selects.
+    if (bodyProfiles?.recaptcha && !bodyProfiles.recaptchaV2 && !bodyProfiles.recaptchaV3) {
+      profiles[version === "v3" ? "recaptchaV3" : "recaptchaV2"] = pickProfile(bodyProfiles.recaptcha, current.captchaProfiles.recaptcha);
+    }
 
     // Legacy callers that only send the shared fields fill the active profile.
     if (!bodyProfiles && body.captchaSiteKey !== undefined) {
-      profiles[provider].site_key = cleanText(body.captchaSiteKey, 300);
-      profiles[provider].secret = cleanText(body.captchaSecret, 500);
-      profiles[provider].verify_url = cleanUrl(body.captchaVerifyUrl, 500);
+      const legacy = {
+        site_key: cleanText(body.captchaSiteKey, 300),
+        secret: cleanText(body.captchaSecret, 500),
+        verify_url: cleanUrl(body.captchaVerifyUrl, 500)
+      };
+      if (provider === "hcaptcha") {
+        profiles.hcaptcha = legacy;
+      } else if (version === "v3") {
+        profiles.recaptchaV3 = legacy;
+      } else {
+        profiles.recaptchaV2 = legacy;
+      }
     }
 
-    const active = profiles[provider];
+    const activeRecaptcha = version === "v3" ? profiles.recaptchaV3 : profiles.recaptchaV2;
+    const active = provider === "recaptcha" ? activeRecaptcha : profiles.hcaptcha;
     const payload = {
       record_ip: Boolean(body.recordIp),
       daily_limit_enabled: Boolean(body.dailyLimitEnabled),
@@ -130,13 +145,19 @@ async function updateSettings(req, res) {
       hcaptcha_site_key: profiles.hcaptcha.site_key,
       hcaptcha_secret: profiles.hcaptcha.secret,
       hcaptcha_verify_url: profiles.hcaptcha.verify_url,
-      recaptcha_site_key: profiles.recaptcha.site_key,
-      recaptcha_secret: profiles.recaptcha.secret,
-      recaptcha_verify_url: profiles.recaptcha.verify_url,
+      recaptcha_site_key: activeRecaptcha.site_key,
+      recaptcha_secret: activeRecaptcha.secret,
+      recaptcha_verify_url: activeRecaptcha.verify_url,
+      recaptcha_v2_site_key: profiles.recaptchaV2.site_key,
+      recaptcha_v2_secret: profiles.recaptchaV2.secret,
+      recaptcha_v2_verify_url: profiles.recaptchaV2.verify_url,
+      recaptcha_v3_site_key: profiles.recaptchaV3.site_key,
+      recaptcha_v3_secret: profiles.recaptchaV3.secret,
+      recaptcha_v3_verify_url: profiles.recaptchaV3.verify_url,
       captcha_help: cleanText(body.captchaHelp, 300),
       require_login_to_post: Boolean(body.requireLoginToPost),
       captcha_provider: provider,
-      recaptcha_version: body.recaptchaVersion === "v3" ? "v3" : "v2",
+      recaptcha_version: version,
       recaptcha_china: Boolean(body.recaptchaChina),
       recaptcha_threshold: clampThreshold(body.recaptchaThreshold),
       updated_at: new Date().toISOString()
@@ -156,7 +177,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -182,6 +203,16 @@ async function loadSettings() {
         siteKey: row.recaptcha_site_key || "",
         secret: row.recaptcha_secret || "",
         verifyUrl: row.recaptcha_verify_url || ""
+      },
+      recaptchaV2: {
+        siteKey: row.recaptcha_v2_site_key || "",
+        secret: row.recaptcha_v2_secret || "",
+        verifyUrl: row.recaptcha_v2_verify_url || ""
+      },
+      recaptchaV3: {
+        siteKey: row.recaptcha_v3_site_key || "",
+        secret: row.recaptcha_v3_secret || "",
+        verifyUrl: row.recaptcha_v3_verify_url || ""
       }
     },
     captchaHelp: row.captcha_help || "",
@@ -206,7 +237,9 @@ function defaultSettings() {
     captchaVerifyUrl: "",
     captchaProfiles: {
       hcaptcha: { siteKey: "", secret: "", verifyUrl: "" },
-      recaptcha: { siteKey: "", secret: "", verifyUrl: "" }
+      recaptcha: { siteKey: "", secret: "", verifyUrl: "" },
+      recaptchaV2: { siteKey: "", secret: "", verifyUrl: "" },
+      recaptchaV3: { siteKey: "", secret: "", verifyUrl: "" }
     },
     captchaHelp: "",
     requireLoginToPost: false,

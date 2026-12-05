@@ -193,22 +193,40 @@
                   <span class="switch-track" aria-hidden="true"></span>
                   <span class="switch-text">大陆优化（使用 recaptcha.net 线路）</span>
                 </label>
-                <label>
-                  v3 分数门槛（0-1，低于此分判定为机器人）
-                  <input id="recaptchaThreshold" type="number" min="0" max="1" step="0.1" value="0.5">
-                </label>
-                <label>
-                  reCAPTCHA Site Key
-                  <input id="recaptchaSiteKey" placeholder="以 6L 开头">
-                </label>
-                <label>
-                  reCAPTCHA Secret Key
-                  <input id="recaptchaSecret" type="password" placeholder="reCAPTCHA 的 secret">
-                </label>
-                <label>
-                  验证 API（可留空）
-                  <input id="recaptchaVerifyUrl" placeholder="留空自动：官方地址（大陆优化时走 recaptcha.net）">
-                </label>
+
+                <div class="version-fields" id="recaptchaV2Fields">
+                  <label>
+                    v2 Site Key
+                    <input id="recaptchaV2SiteKey" placeholder="v2 的 Site Key（以 6L 开头）">
+                  </label>
+                  <label>
+                    v2 Secret Key
+                    <input id="recaptchaV2Secret" type="password" placeholder="v2 的 secret">
+                  </label>
+                  <label>
+                    验证 API（可留空）
+                    <input id="recaptchaV2VerifyUrl" placeholder="留空自动：官方地址（大陆优化时走 recaptcha.net）">
+                  </label>
+                </div>
+
+                <div class="version-fields" id="recaptchaV3Fields" hidden>
+                  <label>
+                    v3 分数门槛（0-1，低于此分判定为机器人）
+                    <input id="recaptchaThreshold" type="number" min="0" max="1" step="0.1" value="0.5">
+                  </label>
+                  <label>
+                    v3 Site Key
+                    <input id="recaptchaV3SiteKey" placeholder="v3 的 Site Key（以 6L 开头）">
+                  </label>
+                  <label>
+                    v3 Secret Key
+                    <input id="recaptchaV3Secret" type="password" placeholder="v3 的 secret">
+                  </label>
+                  <label>
+                    验证 API（可留空）
+                    <input id="recaptchaV3VerifyUrl" placeholder="留空自动：官方地址（大陆优化时走 recaptcha.net）">
+                  </label>
+                </div>
               </div>
 
               <label>

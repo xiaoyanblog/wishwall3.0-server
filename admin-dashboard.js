@@ -119,6 +119,22 @@
     if (recaptchaBox) {
       recaptchaBox.hidden = provider.value !== "recaptcha";
     }
+    updateRecaptchaVersionFields();
+  }
+
+  function updateRecaptchaVersionFields() {
+    const version = document.getElementById("recaptchaVersion");
+    const v2Box = document.getElementById("recaptchaV2Fields");
+    const v3Box = document.getElementById("recaptchaV3Fields");
+    if (!version) {
+      return;
+    }
+    if (v2Box) {
+      v2Box.hidden = version.value !== "v2";
+    }
+    if (v3Box) {
+      v3Box.hidden = version.value !== "v3";
+    }
   }
 
   function bindSecurityForm() {
@@ -133,6 +149,7 @@
     });
     on("reloadSecurityBtn", "click", loadSecuritySettings);
     on("captchaProvider", "change", updateProviderFields);
+    on("recaptchaVersion", "change", updateRecaptchaVersionFields);
   }
 
   function bindNotificationForm() {
@@ -471,10 +488,15 @@
           secret: document.getElementById("hcaptchaSecret").value,
           verifyUrl: document.getElementById("hcaptchaVerifyUrl").value
         },
-        recaptcha: {
-          siteKey: document.getElementById("recaptchaSiteKey").value,
-          secret: document.getElementById("recaptchaSecret").value,
-          verifyUrl: document.getElementById("recaptchaVerifyUrl").value
+        recaptchaV2: {
+          siteKey: document.getElementById("recaptchaV2SiteKey").value,
+          secret: document.getElementById("recaptchaV2Secret").value,
+          verifyUrl: document.getElementById("recaptchaV2VerifyUrl").value
+        },
+        recaptchaV3: {
+          siteKey: document.getElementById("recaptchaV3SiteKey").value,
+          secret: document.getElementById("recaptchaV3Secret").value,
+          verifyUrl: document.getElementById("recaptchaV3VerifyUrl").value
         }
       },
       captchaHelp: document.getElementById("captchaHelp").value
@@ -520,15 +542,23 @@
     const hcaptchaProfile = profiles.hcaptcha && (profiles.hcaptcha.siteKey || profiles.hcaptcha.secret)
       ? profiles.hcaptcha
       : (settings.captchaProvider === "hcaptcha" ? legacyProfile : (profiles.hcaptcha || {}));
-    const recaptchaProfile = profiles.recaptcha && (profiles.recaptcha.siteKey || profiles.recaptcha.secret)
-      ? profiles.recaptcha
-      : (settings.captchaProvider === "recaptcha" ? legacyProfile : (profiles.recaptcha || {}));
+    const hasKeys = (p) => Boolean(p && (p.siteKey || p.secret));
+    const v2Profile = hasKeys(profiles.recaptchaV2)
+      ? profiles.recaptchaV2
+      : (settings.recaptchaVersion !== "v3" && hasKeys(profiles.recaptcha) ? profiles.recaptcha : (profiles.recaptchaV2 || {}));
+    const v3Profile = hasKeys(profiles.recaptchaV3)
+      ? profiles.recaptchaV3
+      : (settings.recaptchaVersion === "v3" && hasKeys(profiles.recaptcha) ? profiles.recaptcha : (profiles.recaptchaV3 || {}));
     setValue("hcaptchaSiteKey", hcaptchaProfile.siteKey || "");
     setValue("hcaptchaSecret", hcaptchaProfile.secret || "");
     setValue("hcaptchaVerifyUrl", hcaptchaProfile.verifyUrl || "");
-    setValue("recaptchaSiteKey", recaptchaProfile.siteKey || "");
-    setValue("recaptchaSecret", recaptchaProfile.secret || "");
-    setValue("recaptchaVerifyUrl", recaptchaProfile.verifyUrl || "");
+    setValue("recaptchaV2SiteKey", v2Profile.siteKey || "");
+    setValue("recaptchaV2Secret", v2Profile.secret || "");
+    setValue("recaptchaV2VerifyUrl", v2Profile.verifyUrl || "");
+    setValue("recaptchaV3SiteKey", v3Profile.siteKey || "");
+    setValue("recaptchaV3Secret", v3Profile.secret || "");
+    setValue("recaptchaV3VerifyUrl", v3Profile.verifyUrl || "");
+    updateRecaptchaVersionFields();
     setValue("captchaHelp", settings.captchaHelp || "");
   }
 
