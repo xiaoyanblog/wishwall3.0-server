@@ -1739,3 +1739,29 @@ button {
   font-size: 12px;
   color: var(--color-text-muted);
 }
+
+/* VIP cards: gold trim, glow and seal */
+.wish-card.vip-card {
+  border: 2px solid #d4a017;
+  box-shadow:
+    0 0 0 1px rgba(255, 238, 180, 0.9),
+    0 0 26px rgba(212, 160, 23, 0.5),
+    0 8px 28px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.wish-card-seal {
+  margin-left: auto;
+  background: linear-gradient(135deg, #f6d47c, #d4a017);
+  color: #5c4300;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 3px rgba(120, 84, 0, 0.35);
+}
+
+.wish-card-seal + .wish-card-label {
+  margin-left: 8px;
+}

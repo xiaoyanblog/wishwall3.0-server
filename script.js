@@ -16,9 +16,9 @@
     pink: "rgb(255,224,227)",
     blue: "rgb(199,240,255)",
     orange: "rgb(255,216,168)",
-    gold: "rgb(255,224,138)",
-    violet: "rgb(198,168,255)",
-    mint: "rgb(153,236,203)"
+    gold: "linear-gradient(135deg, #f9dc7a 0%, #eec54f 45%, #f7e08b 70%, #e0a92e 100%)",
+    violet: "rgb(176,143,246)",
+    mint: "rgb(110,222,183)"
   };
 
   let wishes = [];
@@ -171,6 +171,17 @@
       card.dataset.type = wish.type;
       card.dataset.color = wish.color || "green";
       card.style.background = cardColors[wish.color] || cardColors.green;
+      if (["gold", "violet", "mint"].includes(wish.color)) {
+        card.classList.add("vip-card");
+        const seal = document.createElement("span");
+        seal.className = "wish-card-seal";
+        seal.textContent = "VIP";
+        const header = card.querySelector(".wish-card-header");
+        const label = card.querySelector(".wish-card-label");
+        if (header && label) {
+          header.insertBefore(seal, label);
+        }
+      }
 
       card.querySelector(".wish-card-label").textContent = typeLabel(wish.type);
       card.querySelector(".wish-card-content").textContent = wish.content;
