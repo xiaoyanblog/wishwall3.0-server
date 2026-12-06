@@ -2010,3 +2010,23 @@ button {
   height: 14px;
   fill: currentColor;
 }
+
+/* Thumbtack on pinned wall cards */
+.wish-pin-icon {
+  position: absolute;
+  top: -9px;
+  right: 16px;
+  width: 24px;
+  height: 24px;
+  color: #d4a017;
+  transform: rotate(14deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+  z-index: 3;
+  pointer-events: none;
+}
+
+.wish-pin-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}

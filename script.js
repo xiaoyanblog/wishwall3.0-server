@@ -213,6 +213,14 @@
         }
       }
 
+      if (wish.pinned) {
+        const pinIcon = document.createElement("span");
+        pinIcon.className = "wish-pin-icon";
+        pinIcon.title = "已置顶";
+        pinIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 3.5h5.6c.3 2.9 1 4.9 2.2 6.3.2.3.1.7-.2.9-.2.1-.3.3-.3.5v.7H13v5.4l1.6 1.6c.3.3.3.8 0 1.1-.3.3-.8.3-1.1 0L12 18.9l-1.5 1.5c-.3.3-.8.3-1.1 0-.3-.3-.3-.8 0-1.1L11 17.7v-5.4H7.5v-.7c0-.2-.1-.4-.3-.5-.3-.2-.4-.6-.2-.9C8.2 8.4 8.9 6.4 9.2 3.5z"/></svg>';
+        card.appendChild(pinIcon);
+      }
+
       card.querySelector(".wish-card-label").textContent = typeLabel(wish.type);
       card.querySelector(".wish-card-content").textContent = wish.content;
       card.querySelector(".wish-status-text").textContent = statusText(wish.status);
