@@ -1791,26 +1791,29 @@ button {
   position: absolute;
   bottom: calc(100% + 10px);
   left: 0;
+  width: 128px;
+  box-sizing: border-box;
   background: #fff;
   border: 1px solid rgba(42, 170, 188, 0.25);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(23, 66, 77, 0.18);
-  padding: 10px 12px;
+  padding: 12px;
   z-index: 90;
 }
 
 .wish-color-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  max-width: 168px;
+  display: grid;
+  grid-template-columns: repeat(3, 26px);
+  gap: 9px;
+  justify-content: center;
 }
 
 .wish-color-pop .wish-color-dot {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
 }
 
 .wish-color-pop .wish-form-hint {
-  max-width: 168px;
+  max-width: 100%;
+  text-align: center;
 }
