@@ -358,7 +358,10 @@
   (async function () {
     try {
       var user = await loadMe();
-      if (user) { await loadWishes(); }
+      if (user) {
+        await loadWishes();
+        loadNotifications().catch((error) => console.error(error));
+      }
     } catch (error) {
       showError("加载失败，请刷新重试");
     }
