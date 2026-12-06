@@ -119,11 +119,42 @@ async function updateWish(req, res) {
 
     const updatedWish = fromDatabaseRow(rows[0]);
     enrichWishUsers([updatedWish]);
+    if (payload.pinned === 1 && updatedWish.userId) {
+      notifyWishPinned(updatedWish).catch((error) => console.error(error));
+    }
     logAdminAction("在后台修改留言", `留言 ID ${updatedWish.id}`);
     return res.status(200).json({ wish: updatedWish });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "更新留言失败" });
+  }
+}
+
+async function notifyWishPinned(wish) {
+  const { getDb } = require("../lib/localdb");
+  const db = getDb();
+  const user = db.prepare("SELECT id, email, nickname FROM users WHERE id = ?").get(wish.userId);
+  if (!user) {
+    return;
+  }
+  const forever = String(wish.pinnedUntil || "").startsWith("9999");
+  const untilText = forever ? "无限期" : `到 ${new Date(wish.pinnedUntil).toLocaleDateString("zh-CN")} 结束`;
+  const snippet = String(wish.content || "").slice(0, 60);
+  try {
+    const { createNotification } = require("../lib/notify");
+    createNotification(db, user.id, "你的留言被置顶了", `管理员把你的留言「${snippet}」置顶了（${untilText}），打开便签墙就能在最上层看到它。`);
+  } catch (error) {
+    console.error(error);
+  }
+  try {
+    const { sendMail } = require("../lib/mailer");
+    await sendMail({
+      to: user.email,
+      subject: "你的留言被置顶啦",
+      text: `你好，${user.nickname || "朋友"}：\n\n管理员把你的留言「${snippet}」置顶了（${untilText}）。\n打开便签墙看看：https://hi.zyw.best\n\n— 便签墙`
+    });
+  } catch (error) {
+    console.error(error);
   }
 }
 
@@ -156,12 +187,15 @@ function buildUpdatePayload(body) {
   }
 
   if (typeof body.pinned === "boolean") {
-    // Admin pinning is free and long-term (the points-priced pins
-    // are the visitor-facing path in the personal center).
+    // Admin pinning is free; the admin picks a duration or
+    // "forever" (the points-priced pins are the visitor path).
     if (body.pinned) {
       payload.pinned = 1;
       payload.pinned_at = new Date().toISOString();
-      payload.pinned_until = new Date(Date.now() + 3650 * 24 * 60 * 60 * 1000).toISOString();
+      const days = Number(body.pinDays);
+      payload.pinned_until = body.pinForever || !Number.isInteger(days) || days < 1 || days > 3650
+        ? "9999-12-31T23:59:59.999Z"
+        : new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
     } else {
       payload.pinned = 0;
       payload.pinned_at = "";

@@ -500,7 +500,7 @@
   }
 
   function fillCard(card, wish) {
-    card.querySelector(".type-pill").textContent = `${typeLabels[wish.type] || wish.type} / ${statusLabels[wish.status] || "无"}${wish.pinned ? " · 已置顶" : ""}`;
+    card.querySelector(".type-pill").textContent = `${typeLabels[wish.type] || wish.type} / ${statusLabels[wish.status] || "无"}${wish.pinned ? ` · 已置顶（${String(wish.pinnedUntil || "").startsWith("9999") ? "无限期" : `到期 ${formatDate(wish.pinnedUntil).split(" ")[0]}`}）` : ""}`;
 
     const visibility = card.querySelector(".visibility-pill");
     visibility.textContent = wish.approved ? "公开显示" : "已隐藏";
@@ -523,7 +523,22 @@
 
     const pinButton = card.querySelector(".pin-btn");
     pinButton.textContent = wish.pinned ? "取消置顶" : "置顶";
-    pinButton.addEventListener("click", () => updateWish(wish.id, { pinned: !wish.pinned }));
+    const pinDaysSelect = card.querySelector(".pin-days");
+    if (pinDaysSelect) {
+      pinDaysSelect.style.display = wish.pinned ? "none" : "";
+    }
+    pinButton.addEventListener("click", () => {
+      if (wish.pinned) {
+        updateWish(wish.id, { pinned: false });
+        return;
+      }
+      const choice = pinDaysSelect ? pinDaysSelect.value : "7";
+      if (choice === "forever") {
+        updateWish(wish.id, { pinned: true, pinForever: true });
+      } else {
+        updateWish(wish.id, { pinned: true, pinDays: Number(choice) || 7 });
+      }
+    });
 
     card.querySelector(".save-btn").addEventListener("click", () => saveCard(card, wish.id));
     card.querySelector(".detail-btn").addEventListener("click", () => showWishDetail(wish));
