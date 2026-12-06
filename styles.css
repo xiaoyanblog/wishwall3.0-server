@@ -1847,3 +1847,33 @@ button {
   opacity: 1;
   transform: scale(1.12);
 }
+
+/* VIP comparison table */
+.vip-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.vip-table th,
+.vip-table td {
+  border: 1px solid var(--color-border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.vip-table thead th {
+  background: var(--color-surface-muted, #f2f7f8);
+}
+
+.vip-table .vip-col {
+  background: rgba(238, 197, 79, 0.14);
+  font-weight: 600;
+}
+
+.vip-table thead .vip-col {
+  background: rgba(238, 197, 79, 0.35);
+  color: #7a5b00;
+}
