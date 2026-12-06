@@ -928,10 +928,26 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   padding: 0 16px 12px;
   color: rgba(0, 0, 0, 0.4);
   font-size: 11px;
+}
+
+.wish-card-nick {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wish-card-date {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.wish-like {
+  flex-shrink: 0;
 }
 
 .wish-card-nick {
@@ -1416,6 +1432,17 @@ button {
 
   .wish-card-footer {
     padding: 0 10px 8px;
+    gap: 5px;
+  }
+
+  .wish-like {
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+
+  .wish-like svg {
+    width: 12px;
+    height: 12px;
   }
 
   .wish-card-image-frame {
