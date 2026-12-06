@@ -554,6 +554,10 @@ button {
   pointer-events: none;
 }
 
+.page-header a {
+  pointer-events: auto;
+}
+
 .page-title {
   margin: 0;
   color: var(--color-accent);
