@@ -98,6 +98,26 @@
     if (adminEntry) {
       adminEntry.hidden = data.user.role !== "admin";
     }
+    var vipLine = document.getElementById("accountVipLine");
+    vipLine.innerHTML = "";
+    var vipBadge = document.createElement("span");
+    if (data.user.isVip) {
+      vipBadge.className = "vip-badge vip-badge-gold";
+      vipBadge.textContent = "VIP 会员";
+      vipLine.appendChild(vipBadge);
+      var vipText = document.createElement("span");
+      vipText.textContent = " · 到期 " + new Date(data.user.vipUntil).toLocaleDateString();
+      vipLine.appendChild(vipText);
+    } else {
+      vipBadge.className = "vip-badge vip-badge-normal";
+      vipBadge.textContent = "普通用户";
+      vipLine.appendChild(vipBadge);
+      var vipLink = document.createElement("a");
+      vipLink.href = "./points.html";
+      vipLink.textContent = " 签到攒积分开通 VIP →";
+      vipLine.appendChild(vipLink);
+    }
+    vipLine.hidden = false;
     meUser = data.user;
     return data.user;
   }
