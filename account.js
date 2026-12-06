@@ -226,7 +226,8 @@
       var meta = document.createElement("div");
       meta.className = "my-wish-meta";
       meta.textContent = typeLabel(wish.type) + " · " + formatDate(wish.createdAt) +
-        (wish.approved ? "" : " · 已被管理员隐藏");
+        (wish.approved ? "" : " · 已被管理员隐藏") +
+        (wish.pinned ? " · 已置顶（到期 " + formatDate(wish.pinnedUntil).split(" ")[0] + "）" : "");
       item.appendChild(meta);
 
       var content = document.createElement("p");
@@ -269,6 +270,73 @@
       });
 
       actions.appendChild(editBtn);
+      if (meUser && meUser.isVip) {
+        var pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = "auth-code-btn";
+        pinBtn.textContent = wish.pinned ? "续费置顶" : "置顶";
+        var pinChooser = null;
+        pinBtn.addEventListener("click", function () {
+          if (pinChooser) { pinChooser.remove(); pinChooser = null; return; }
+          pinChooser = document.createElement("div");
+          pinChooser.className = "my-wish-actions pin-chooser";
+          var pinHint = document.createElement("span");
+          pinHint.className = "edit-color-label";
+          pinHint.textContent = "用积分置顶（当前 " + (meUser.points || 0) + " 积分）：";
+          pinChooser.appendChild(pinHint);
+          [[1, 10], [7, 50], [30, 150]].forEach(function (pair) {
+            var opt = document.createElement("button");
+            opt.type = "button";
+            opt.className = "auth-code-btn";
+            opt.textContent = pair[0] + " 天 · " + pair[1] + " 积分";
+            opt.disabled = (meUser.points || 0) < pair[1];
+            opt.addEventListener("click", async function () {
+              opt.disabled = true;
+              try {
+                var response = await fetch("./api/auth/my-wishes/" + wish.id, {
+                  method: "PATCH",
+                  headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
+                  body: JSON.stringify({ pinDays: pair[0] })
+                });
+                var data = await response.json().catch(function () { return {}; });
+                if (!response.ok) { throw new Error(data.error || "置顶失败"); }
+                await loadMe();
+                loadWishes().catch((error) => console.error(error));
+              } catch (error) {
+                showError(error.message);
+                opt.disabled = false;
+              }
+            });
+            pinChooser.appendChild(opt);
+          });
+          item.appendChild(pinChooser);
+        });
+        actions.appendChild(pinBtn);
+        if (wish.pinned) {
+          var unpinBtn = document.createElement("button");
+          unpinBtn.type = "button";
+          unpinBtn.className = "auth-code-btn";
+          unpinBtn.textContent = "取消置顶";
+          unpinBtn.addEventListener("click", async function () {
+            if (!window.confirm("确定要取消这条留言的置顶吗？已付的积分不退。")) { return; }
+            unpinBtn.disabled = true;
+            try {
+              var response = await fetch("./api/auth/my-wishes/" + wish.id, {
+                method: "PATCH",
+                headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
+                body: JSON.stringify({ pinned: false })
+              });
+              var data = await response.json().catch(function () { return {}; });
+              if (!response.ok) { throw new Error(data.error || "操作失败"); }
+              loadWishes().catch((error) => console.error(error));
+            } catch (error) {
+              showError(error.message);
+              unpinBtn.disabled = false;
+            }
+          });
+          actions.appendChild(unpinBtn);
+        }
+      }
       actions.appendChild(delBtn);
       item.appendChild(actions);
       listEl.appendChild(item);

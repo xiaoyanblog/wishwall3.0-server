@@ -97,12 +97,22 @@
     if (mode !== "popup") {
       return;
     }
+    // Show the welcome popup only on a browser's first visit;
+    // once dismissed it never pops up again on this browser.
+    try {
+      if (window.localStorage.getItem("wishwall_intro_seen") === "1") {
+        return;
+      }
+    } catch (error) { /* storage unavailable: fall through and show it */ }
     const dialog = document.getElementById("introDialog");
     if (!dialog) {
       return;
     }
     const close = () => {
       dialog.hidden = true;
+      try {
+        window.localStorage.setItem("wishwall_intro_seen", "1");
+      } catch (error) { /* ignore */ }
     };
     document.getElementById("introCloseBtn").addEventListener("click", close);
     document.getElementById("introOkBtn").addEventListener("click", close);
@@ -333,6 +343,13 @@
     card.style.top = `${clamp(position.top, bounds.minTop, bounds.maxTop)}px`;
     const savedZ = Number(wish.z);
     card.style.zIndex = savedZ > 0 && savedZ < 9000 ? savedZ : nextCardZ();
+    // Keep the drag counter above everything already on the board
+    // (including pinned cards), so dragging a card always brings
+    // it to the very front.
+    const placedZ = Number(card.style.zIndex);
+    if (Number.isFinite(placedZ) && placedZ > zCounter) {
+      zCounter = placedZ;
+    }
     card.style.transform = `rotate(${position.rotate.toFixed(2)}deg)`;
     card.style.animation = `wishCardIn 0.4s ease ${index * 35}ms forwards`;
   }

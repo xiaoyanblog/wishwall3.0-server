@@ -460,7 +460,7 @@ function listMyWishes(req, res) {
   }
   const rows = getDb()
     .prepare(
-      "SELECT id, content, nickname, type, color, status, done_note, done_image, ai_reply, approved, created_at FROM wishes WHERE user_id = ? ORDER BY created_at DESC LIMIT 200"
+      "SELECT id, content, nickname, type, color, status, done_note, done_image, ai_reply, approved, pinned, pinned_until, created_at FROM wishes WHERE user_id = ? ORDER BY created_at DESC LIMIT 200"
     )
     .all(user.id);
   return res.status(200).json({
@@ -470,6 +470,8 @@ function listMyWishes(req, res) {
       nickname: row.nickname,
       type: row.type,
       color: row.color,
+      pinned: Boolean(row.pinned) && Boolean(row.pinned_until) && row.pinned_until > new Date().toISOString(),
+      pinnedUntil: row.pinned_until || "",
       status: row.status,
       doneNote: row.done_note,
       doneImage: row.done_image,
@@ -489,13 +491,40 @@ async function updateMyWish(req, res, wishId) {
     return res.status(415).json({ error: "Content-Type must be application/json" });
   }
   const db = getDb();
-  const wish = db.prepare("SELECT id, content, done_image, color FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
+  const wish = db.prepare("SELECT id, content, done_image, color, pinned, pinned_until FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
   if (!wish) {
     return res.status(404).json({ error: "留言不存在或不属于你" });
   }
 
   const body = await readJson(req);
   const updates = {};
+  let pinResult = null;
+  if (typeof body.pinDays === "number") {
+    if (!isVip(user)) {
+      return res.status(403).json({ error: "置顶留言是 VIP 功能，开通 VIP 后即可使用（可用积分在积分中心兑换）" });
+    }
+    const { PIN_ITEMS, extendVip } = require("../lib/vip");
+    const item = PIN_ITEMS.find((entry) => entry.days === body.pinDays);
+    if (!item) {
+      return res.status(400).json({ error: "置顶时长不正确" });
+    }
+    if ((user.points || 0) < item.price) {
+      return res.status(400).json({ error: `积分不足：置顶 ${item.days} 天需要 ${item.price} 积分，你现在有 ${user.points || 0} 积分` });
+    }
+    const nowIso = new Date().toISOString();
+    const newUntil = extendVip(wish.pinned_until, item.days);
+    updates.pinned = 1;
+    updates.pinned_at = nowIso;
+    updates.pinned_until = newUntil;
+    db.prepare("UPDATE users SET points = points - ? WHERE id = ?").run(item.price, user.id);
+    db.prepare("INSERT INTO point_logs (user_id, delta, reason, created_at) VALUES (?, ?, ?, ?)").run(user.id, -item.price, `置顶留言 ${item.days} 天`, nowIso);
+    pinResult = { pinnedUntil: newUntil, points: (user.points || 0) - item.price };
+  }
+  if (body.pinned === false) {
+    updates.pinned = 0;
+    updates.pinned_at = "";
+    updates.pinned_until = "";
+  }
   if (typeof body.color === "string") {
     if (!isVip(user)) {
       return res.status(403).json({ error: "修改便签颜色是 VIP 功能，开通 VIP 后即可使用（可用积分在积分中心兑换）" });
@@ -536,7 +565,7 @@ async function updateMyWish(req, res, wishId) {
       newDoneImage: newImage
     });
   }
-  return res.status(200).json({ ok: true });
+  return res.status(200).json({ ok: true, ...(pinResult || {}) });
 }
 
 function deleteMyWish(req, res, wishId) {

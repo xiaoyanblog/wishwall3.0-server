@@ -37,12 +37,20 @@ module.exports = async function handler(req, res) {
 async function listApprovedWishes(res) {
   try {
     const rows = await supabaseRequest(
-      "/rest/v1/wishes?approved=eq.true&select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,created_at&order=created_at.desc&limit=120"
+      "/rest/v1/wishes?approved=eq.true&select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,pinned,pinned_at,pinned_until,created_at&order=created_at.desc&limit=120"
     );
 
-    return res.status(200).json({
-      wishes: rows.map(fromDatabaseRow)
-    });
+    const wishes = rows.map(fromDatabaseRow);
+    // Pinned wishes (a VIP perk) start on top of the stack: give
+    // them a high z band, newest pin highest. This is only the
+    // initial stacking — dragging any card raises it above them.
+    wishes
+      .filter((wish) => wish.pinned)
+      .sort((a, b) => String(a.pinnedAt).localeCompare(String(b.pinnedAt)))
+      .forEach((wish, index) => {
+        wish.z = 8000 + index;
+      });
+    return res.status(200).json({ wishes });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "读取留言失败" });
@@ -677,6 +685,9 @@ function fromDatabaseRow(row) {
     aiReply: cleanText(row.ai_reply, 500),
     position,
     z: normalizeNumber(row.z_index, 200),
+    pinned: Boolean(row.pinned) && Boolean(row.pinned_until) && row.pinned_until > new Date().toISOString(),
+    pinnedAt: row.pinned_at || "",
+    pinnedUntil: row.pinned_until || "",
     createdAt: row.created_at
   };
 }
