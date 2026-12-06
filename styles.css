@@ -1199,14 +1199,12 @@ button {
   padding: 0;
   border: 2px solid transparent;
   border-radius: 50%;
-  opacity: 0.6;
   transition: all 0.2s;
 }
 
 .wish-color-dot:hover,
 .wish-color-dot.active {
   border-color: rgba(0, 0, 0, 0.2);
-  opacity: 1;
   transform: scale(1.15);
 }
 
@@ -1711,8 +1709,8 @@ button {
 }
 
 .wish-color-dot.vip-color.locked {
-  filter: grayscale(0.85);
-  opacity: 0.55;
+  filter: grayscale(0.35);
+  opacity: 0.85;
   box-shadow: 0 0 0 2px #b9c4c7;
 }
 
