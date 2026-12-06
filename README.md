@@ -43,6 +43,10 @@
 - SMTP 发信：支持 SMTP、STARTTLS、SSL/TLS。
 - 安全渲染：前台留言使用文本渲染，避免 XSS 注入。
 
+## 更新日志
+
+详细更新记录（开发者 / 站长向）见 [CHANGELOG.md](./CHANGELOG.md)；网站「关于」页只保留面向访客的简要摘要。
+
 ## 文件结构
 
 ```text
