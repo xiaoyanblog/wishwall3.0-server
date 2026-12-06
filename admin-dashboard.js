@@ -902,8 +902,12 @@
       const parts = [
         user.email,
         `注册于 ${formatDate(user.createdAt)}`,
-        `留言 ${user.wishCount} 条`
+        `留言 ${user.wishCount} 条`,
+        `积分 ${user.points ?? 0}`
       ];
+      if (isVipNow) {
+        parts.push(`VIP 到期 ${formatDate(user.vipUntil)}`);
+      }
       if (user.lastLoginAt) {
         parts.push(`最近登录 ${formatDate(user.lastLoginAt)}`);
       }
@@ -917,6 +921,13 @@
         roleBadge.className = "notification-status sent";
         roleBadge.textContent = "管理员";
         info.appendChild(roleBadge);
+      }
+      const isVipNow = user.vipUntil && new Date(user.vipUntil).getTime() > Date.now();
+      if (isVipNow) {
+        const vipBadge = document.createElement("span");
+        vipBadge.className = "notification-status sent";
+        vipBadge.textContent = "VIP";
+        info.appendChild(vipBadge);
       }
       info.appendChild(name);
       info.appendChild(detail);
