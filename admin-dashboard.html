@@ -22,6 +22,7 @@
         <button class="sidebar-menu-btn" type="button" data-panel="editLogPanel">修改记录</button>
         <button class="sidebar-menu-btn" type="button" data-panel="adminLogPanel">后台日志</button>
         <button class="sidebar-menu-btn" type="button" data-panel="usersPanel">用户管理</button>
+        <button class="sidebar-menu-btn" type="button" data-panel="ticketsPanel">工单管理</button>
       </nav>
       <div class="sidebar-actions">
         <a class="home-link" href="./index.html">返回标签墙</a>
@@ -201,6 +202,11 @@
                   <input id="capActSendCode" type="checkbox">
                   <span class="switch-track" aria-hidden="true"></span>
                   <span class="switch-text">发送邮件验证码（注册时）</span>
+                </label>
+                <label class="switch-control">
+                  <input id="capActTicket" type="checkbox">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-text">提交工单（联系我们）</span>
                 </label>
               </div>
               <label class="switch-control">
@@ -525,6 +531,58 @@
         <div class="empty-state" id="adminLogEmptyState" hidden>
           <h2>还没有后台日志</h2>
           <p>在后台做一次操作（比如保存设置），这里就会出现记录。</p>
+        </div>
+      </section>
+
+      <section class="admin-panel security-panel" id="ticketsPanel">
+        <div class="inbox-heading">
+          <div>
+            <h2>工单列表</h2>
+            <p>访客从「联系我们」页提交的工单（删帖、注销、隐私问题等）。点任意工单查看对话并回复，回复会同时发邮件通知对方。</p>
+          </div>
+          <span class="pill-actions"><button class="quiet-btn" id="reloadTicketsBtn" type="button">刷新</button></span>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>全部工单</span><strong id="ticketStatTotal">0</strong></article>
+          <article class="stat-card"><span>待处理</span><strong id="ticketStatOpen">0</strong></article>
+          <article class="stat-card"><span>已回复</span><strong id="ticketStatReplied">0</strong></article>
+          <article class="stat-card"><span>已关闭</span><strong id="ticketStatClosed">0</strong></article>
+        </div>
+        <div class="users-toolbar">
+          <select id="ticketStatusFilter" aria-label="按状态筛选工单">
+            <option value="">全部状态</option>
+            <option value="open">待处理</option>
+            <option value="replied">已回复</option>
+            <option value="closed">已关闭</option>
+          </select>
+          <span class="users-count" id="ticketCountText"></span>
+        </div>
+        <div class="notification-list" id="ticketList" aria-live="polite"></div>
+        <div class="empty-state" id="ticketEmptyState" hidden>
+          <h2>暂无工单</h2>
+          <p>有访客提交工单时会出现在这里，并同时发邮件提醒你。</p>
+        </div>
+      </section>
+
+      <section class="admin-panel security-panel" id="ticketDetailPanel">
+        <div class="inbox-heading">
+          <div>
+            <h2 id="ticketDetailTitle">工单详情</h2>
+            <p id="ticketDetailSub"></p>
+          </div>
+          <span class="pill-actions"><button class="quiet-btn" id="backToTicketsBtn" type="button">← 返回工单列表</button></span>
+        </div>
+        <div id="ticketThread"></div>
+        <form id="ticketReplyForm">
+          <label>回复（会同时发邮件给对方）
+            <textarea id="ticketReplyContent" rows="4" maxlength="4000" placeholder="输入回复内容"></textarea>
+          </label>
+          <span class="pill-actions"><button class="save-btn" type="submit" id="ticketReplySubmit">发送回复</button></span>
+        </form>
+        <div class="pill-actions">
+          <button class="quiet-btn" type="button" id="ticketReopenBtn">标记为待处理</button>
+          <button class="quiet-btn" type="button" id="ticketCloseBtn">关闭工单</button>
+          <button class="danger-btn" type="button" id="ticketDeleteBtn">删除工单</button>
         </div>
       </section>
 

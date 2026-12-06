@@ -79,7 +79,7 @@ async function getPublicSettings(res) {
         dailyLimitEnabled: false,
         dailyLimitCount: 5,
         requireLoginToPost: false,
-        captchaActions: { postAnon: true, postUser: true, login: false, register: false, forgot: false, sendCode: false },
+        captchaActions: { postAnon: true, postUser: true, login: false, register: false, forgot: false, sendCode: false, ticket: true },
         captchaProvider: "hcaptcha",
         recaptchaVersion: "v2",
         recaptchaChina: false
@@ -175,6 +175,7 @@ async function updateSettings(req, res) {
       captcha_on_register: actionFlag(body, current, "register"),
       captcha_on_forgot: actionFlag(body, current, "forgot"),
       captcha_on_send_code: actionFlag(body, current, "sendCode"),
+      captcha_on_ticket: actionFlag(body, current, "ticket"),
       captcha_help: body.captchaHelp === undefined ? (current.captchaHelp || "") : cleanText(body.captchaHelp, 300),
       require_login_to_post: keepBool(body.requireLoginToPost, current.requireLoginToPost),
       intro_display: ["popup", "header", "off"].includes(body.introDisplay) ? body.introDisplay : (current.introDisplay || "popup"),
@@ -200,7 +201,7 @@ async function updateSettings(req, res) {
 }
 
 async function loadSettings() {
-  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,intro_display,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,altcha_code_enabled,captcha_on_post_anon,captcha_on_post_user,captcha_on_login,captcha_on_register,captcha_on_forgot,captcha_on_send_code,updated_at&limit=1");
+  const rows = await supabaseRequest("/rest/v1/security_settings?id=eq.1&select=record_ip,daily_limit_enabled,daily_limit_count,captcha_enabled,admin_captcha_enabled,captcha_site_key,captcha_secret,captcha_verify_url,captcha_help,require_login_to_post,intro_display,captcha_provider,recaptcha_version,recaptcha_china,recaptcha_threshold,hcaptcha_site_key,hcaptcha_secret,hcaptcha_verify_url,recaptcha_site_key,recaptcha_secret,recaptcha_verify_url,recaptcha_v2_site_key,recaptcha_v2_secret,recaptcha_v2_verify_url,recaptcha_v3_site_key,recaptcha_v3_secret,recaptcha_v3_verify_url,altcha_secret,altcha_code_enabled,captcha_on_post_anon,captcha_on_post_user,captcha_on_login,captcha_on_register,captcha_on_forgot,captcha_on_send_code,captcha_on_ticket,updated_at&limit=1");
   const row = rows && rows[0];
 
   if (!row) {
@@ -250,7 +251,8 @@ async function loadSettings() {
       login: Number(row.captcha_on_login ?? 0) !== 0,
       register: Number(row.captcha_on_register ?? 0) !== 0,
       forgot: Number(row.captcha_on_forgot ?? 0) !== 0,
-      sendCode: Number(row.captcha_on_send_code ?? 0) !== 0
+      sendCode: Number(row.captcha_on_send_code ?? 0) !== 0,
+      ticket: Number(row.captcha_on_ticket ?? 1) !== 0
     },
     recaptchaVersion: row.recaptcha_version === "v3" ? "v3" : "v2",
     recaptchaChina: Boolean(row.recaptcha_china),
@@ -292,7 +294,7 @@ function defaultSettings() {
     captchaProvider: "hcaptcha",
     altchaSecret: "",
     altchaCodeEnabled: true,
-    captchaActions: { postAnon: true, postUser: true, login: false, register: false, forgot: false, sendCode: false },
+    captchaActions: { postAnon: true, postUser: true, login: false, register: false, forgot: false, sendCode: false, ticket: true },
     recaptchaVersion: "v2",
     recaptchaChina: false,
     recaptchaThreshold: 0.5,

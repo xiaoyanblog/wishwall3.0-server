@@ -7,6 +7,7 @@
   const editLogsApiUrl = "/api/edit-logs";
   const adminLogsApiUrl = "/api/admin-logs";
   const usersApiUrl = "/api/users";
+  const ticketsApiUrl = "/api/tickets";
   const loginUrl = "./admin.html";
   const tokenKey = "wishWallAdminToken";
   const typeLabels = {
@@ -52,6 +53,14 @@
       title: "用户管理",
       desc: "查看注册游客账号，可以封禁或删除用户；删除用户会一并删除他名下的留言。"
     },
+    ticketsPanel: {
+      title: "工单管理",
+      desc: "处理访客通过「联系我们」提交的工单：删帖、注销、隐私问题等，回复会同时发邮件通知对方。"
+    },
+    ticketDetailPanel: {
+      title: "工单详情",
+      desc: "查看工单的完整对话并回复处理。"
+    },
     userDetailPanel: {
       title: "用户详情",
       desc: "这个用户的账号信息、全部留言和可执行的操作。"
@@ -93,6 +102,24 @@
       await loadUsers();
       toast("用户列表已刷新");
     });
+    on("reloadTicketsBtn", "click", async () => {
+      await loadTickets();
+      toast("工单列表已刷新");
+    });
+    on("ticketStatusFilter", "change", () => {
+      loadTickets().catch((error) => console.error(error));
+    });
+    on("backToTicketsBtn", "click", () => {
+      selectedTicket = null;
+      showPanel("ticketsPanel");
+    });
+    on("ticketReplyForm", "submit", async (event) => {
+      event.preventDefault();
+      await replyTicket();
+    });
+    on("ticketReopenBtn", "click", () => setTicketStatus("open"));
+    on("ticketCloseBtn", "click", () => setTicketStatus("closed"));
+    on("ticketDeleteBtn", "click", deleteTicket);
     loadWishes().catch((error) => console.error(error));
     loadSecuritySettings().catch((error) => console.error(error));
     loadNotificationSettings().catch((error) => console.error(error));
@@ -212,6 +239,9 @@
     }
     if (panelId === "usersPanel") {
       loadUsers().catch((error) => console.error(error));
+    }
+    if (panelId === "ticketsPanel") {
+      loadTickets().catch((error) => console.error(error));
     }
   }
 
@@ -528,7 +558,8 @@
         login: document.getElementById("capActLogin").checked,
         register: document.getElementById("capActRegister").checked,
         forgot: document.getElementById("capActForgot").checked,
-        sendCode: document.getElementById("capActSendCode").checked
+        sendCode: document.getElementById("capActSendCode").checked,
+        ticket: document.getElementById("capActTicket").checked
       },
       captchaHelp: document.getElementById("captchaHelp").value
     };
@@ -600,6 +631,7 @@
     setChecked("capActRegister", Boolean(acts.register));
     setChecked("capActForgot", Boolean(acts.forgot));
     setChecked("capActSendCode", Boolean(acts.sendCode));
+    setChecked("capActTicket", acts.ticket !== false);
     setValue("captchaHelp", settings.captchaHelp || "");
   }
 
@@ -821,6 +853,7 @@
     empty.hidden = logs.length > 0;
   }
 
+  let selectedTicket = null;
   let selectedUser = null;
   let selectedUserWishes = [];
 
@@ -930,6 +963,185 @@
     selectedUser = null;
     showPanel("usersPanel");
     loadUsers().catch((error) => console.error(error));
+  }
+
+  const ticketStatusLabels = {
+    open: "待处理",
+    replied: "已回复",
+    closed: "已关闭"
+  };
+
+  async function loadTickets() {
+    const filter = document.getElementById("ticketStatusFilter");
+    const status = filter ? filter.value : "";
+    const data = await requestJson(status ? `${ticketsApiUrl}?status=${status}` : ticketsApiUrl);
+    renderTickets(data.tickets || [], data.stats || {});
+  }
+
+  function renderTickets(tickets, stats) {
+    const list = document.getElementById("ticketList");
+    const empty = document.getElementById("ticketEmptyState");
+    if (!list || !empty) {
+      return;
+    }
+    document.getElementById("ticketStatTotal").textContent = stats.total || 0;
+    document.getElementById("ticketStatOpen").textContent = stats.open || 0;
+    document.getElementById("ticketStatReplied").textContent = stats.replied || 0;
+    document.getElementById("ticketStatClosed").textContent = stats.closed || 0;
+    const count = document.getElementById("ticketCountText");
+    if (count) {
+      count.textContent = `当前显示 ${tickets.length} 张工单`;
+    }
+    list.innerHTML = "";
+    tickets.forEach((ticket) => {
+      const row = document.createElement("article");
+      row.className = "notification-item user-row";
+      row.title = "点击查看工单详情";
+      const info = document.createElement("div");
+      const badge = document.createElement("span");
+      badge.className = `notification-status ${ticket.status === "open" ? "failed" : "sent"}`;
+      badge.textContent = ticketStatusLabels[ticket.status] || ticket.status;
+      const cat = document.createElement("span");
+      cat.className = "notification-status sent";
+      cat.textContent = ticket.category;
+      const title = document.createElement("strong");
+      title.textContent = `${ticket.ticketNo} · ${ticket.subject}`;
+      const detail = document.createElement("p");
+      detail.textContent = [
+        `${ticket.name}（${ticket.email}）`,
+        `提交于 ${formatDate(ticket.createdAt)}`,
+        `共 ${ticket.messageCount || 0} 条消息`
+      ].join(" · ");
+      info.appendChild(badge);
+      info.appendChild(cat);
+      info.appendChild(title);
+      info.appendChild(detail);
+      row.appendChild(info);
+      const hint = document.createElement("div");
+      hint.className = "notification-meta";
+      hint.innerHTML = "<span>查看详情 →</span>";
+      row.appendChild(hint);
+      row.addEventListener("click", () => openTicketDetail(ticket.id));
+      list.appendChild(row);
+    });
+    empty.hidden = tickets.length > 0;
+  }
+
+  async function openTicketDetail(ticketId) {
+    try {
+      const data = await requestJson(ticketsApiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "read", ticketId })
+      });
+      selectedTicket = data.ticket;
+      renderTicketDetail(data);
+      showTicketDetailPanel();
+    } catch (error) {
+      toast(error.message || "读取工单失败");
+    }
+  }
+
+  function showTicketDetailPanel() {
+    document.querySelectorAll(".sidebar-menu-btn").forEach((button) => {
+      button.classList.toggle("active", button.dataset.panel === "ticketsPanel");
+    });
+    document.querySelectorAll(".admin-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === "ticketDetailPanel");
+    });
+    const text = panelText.ticketDetailPanel;
+    document.getElementById("panelTitle").textContent = text.title;
+    document.getElementById("panelDesc").textContent = text.desc;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderTicketDetail(data) {
+    const ticket = data.ticket;
+    selectedTicket = ticket;
+    document.getElementById("ticketDetailTitle").textContent = `${ticket.ticketNo} · ${ticket.subject}`;
+    document.getElementById("ticketDetailSub").textContent = [
+      `分类：${ticket.category}`,
+      `状态：${ticketStatusLabels[ticket.status] || ticket.status}`,
+      `提交人：${ticket.name}（${ticket.email}）`,
+      `提交于 ${formatDate(ticket.createdAt)}`
+    ].join(" · ");
+    const thread = document.getElementById("ticketThread");
+    thread.innerHTML = "";
+    (data.messages || []).forEach((msg) => {
+      const item = document.createElement("div");
+      item.className = `ticket-msg ${msg.sender === "admin" ? "ticket-msg-admin" : ""}`;
+      const head = document.createElement("p");
+      head.className = "ticket-msg-head";
+      head.textContent = `${msg.sender === "admin" ? "管理员" : ticket.name} · ${formatDate(msg.created_at)}`;
+      const body = document.createElement("p");
+      body.className = "ticket-msg-body";
+      body.textContent = msg.content;
+      item.appendChild(head);
+      item.appendChild(body);
+      thread.appendChild(item);
+    });
+  }
+
+  async function replyTicket() {
+    if (!selectedTicket) {
+      return;
+    }
+    const input = document.getElementById("ticketReplyContent");
+    const content = input.value.trim();
+    if (!content) {
+      toast("回复内容不能为空");
+      return;
+    }
+    const button = document.getElementById("ticketReplySubmit");
+    button.disabled = true;
+    try {
+      const data = await requestJson(ticketsApiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "reply", ticketId: selectedTicket.id, content })
+      });
+      input.value = "";
+      renderTicketDetail(data);
+      toast("回复已发送（已同时邮件通知对方）");
+    } catch (error) {
+      toast(error.message || "回复失败");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function setTicketStatus(status) {
+    if (!selectedTicket) {
+      return;
+    }
+    try {
+      const data = await requestJson(ticketsApiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "status", ticketId: selectedTicket.id, status })
+      });
+      renderTicketDetail(data);
+      toast(status === "closed" ? "工单已关闭" : "工单已标记为待处理");
+    } catch (error) {
+      toast(error.message || "操作失败");
+    }
+  }
+
+  async function deleteTicket() {
+    if (!selectedTicket) {
+      return;
+    }
+    if (!window.confirm(`确定删除工单 ${selectedTicket.ticketNo} 吗？删除后无法恢复。`)) {
+      return;
+    }
+    try {
+      await requestJson(ticketsApiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "delete", ticketId: selectedTicket.id })
+      });
+      selectedTicket = null;
+      showPanel("ticketsPanel");
+      toast("工单已删除");
+    } catch (error) {
+      toast(error.message || "删除失败");
+    }
   }
 
   function renderUserDetail() {

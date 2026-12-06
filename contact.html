@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>联系我们 · 便签墙</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="scroll-page">
+  <main class="about-wrap auth-wrap">
+    <a class="about-back" href="./index.html">← 返回便签墙</a>
+
+    <header class="page-header about-header">
+      <h1 class="page-title">联系我们</h1>
+      <p class="page-desc">删帖、注销账号、信息查询或更正、隐私问题，都可以在这里提交工单私下联系管理员（工单内容不会公开），或发送邮件至 yun@zyw.best。管理员处理后会通过邮件回复你，也可以在本页凭工单号查询进度。</p>
+    </header>
+
+    <div class="about-tabs" aria-label="联系方式">
+      <button class="about-tab active" type="button" id="tabCreateBtn">提交工单</button>
+      <button class="about-tab" type="button" id="tabLookupBtn">查询工单</button>
+    </div>
+
+    <section class="about-panel" id="createPanel">
+      <form class="auth-form" id="ticketForm">
+        <label>你的称呼
+          <input type="text" id="ticketName" required maxlength="40" placeholder="怎么称呼你">
+        </label>
+        <label>联系邮箱（接收回复用）
+          <input type="email" id="ticketEmail" required maxlength="300" placeholder="you@example.com">
+        </label>
+        <label>分类
+          <select id="ticketCategory" required>
+            <option value="删帖申请">删帖申请</option>
+            <option value="账号注销">账号注销</option>
+            <option value="信息查询与更正">信息查询与更正</option>
+            <option value="未成年人信息">未成年人信息</option>
+            <option value="隐私问题">隐私问题</option>
+            <option value="其他咨询">其他咨询</option>
+          </select>
+        </label>
+        <label>标题
+          <input type="text" id="ticketSubject" required maxlength="80" placeholder="一句话说明事项">
+        </label>
+        <label>内容
+          <textarea id="ticketContent" required maxlength="2000" rows="6" placeholder="请具体说明。例如申请删帖时，写明留言的大致内容和发布时间，帮助管理员定位。不要在内容里写密码等敏感信息。"></textarea>
+        </label>
+        <p class="auth-error" id="ticketError" hidden></p>
+        <p class="auth-ok" id="ticketOk" hidden></p>
+        <button class="auth-submit" type="submit" id="ticketSubmit">提交工单</button>
+      </form>
+    </section>
+
+    <section class="about-panel" id="lookupPanel" hidden>
+      <form class="auth-form" id="lookupForm">
+        <label>工单号
+          <input type="text" id="lookupNo" required maxlength="20" placeholder="例如 WW-000001">
+        </label>
+        <label>提交时用的邮箱
+          <input type="email" id="lookupEmail" required maxlength="300" placeholder="you@example.com">
+        </label>
+        <p class="auth-error" id="lookupError" hidden></p>
+        <button class="auth-submit" type="submit" id="lookupSubmit">查询</button>
+      </form>
+      <div id="lookupResult" hidden>
+        <h3 class="account-list-title" id="lookupTitle"></h3>
+        <p id="lookupMeta"></p>
+        <div id="lookupThread"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./captcha-ui.js"></script>
+  <script src="./contact.js"></script>
+</body>
+</html>

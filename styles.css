@@ -1468,3 +1468,51 @@ button {
   border: 1px solid var(--color-border);
   margin-top: 8px;
 }
+
+/* Contact / ticket pages */
+.auth-form select,
+.auth-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgba(42, 170, 188, 0.3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-soft);
+  color: var(--color-text);
+  font-size: 14px;
+  outline: none;
+}
+
+.auth-form select:focus,
+.auth-form textarea:focus {
+  border-color: var(--color-accent);
+}
+
+.auth-form textarea {
+  resize: vertical;
+}
+
+.ticket-msg {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin: 10px 0;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.ticket-msg-admin {
+  background: var(--color-bg-mute);
+}
+
+.ticket-msg-head {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.ticket-msg-body {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
