@@ -49,6 +49,48 @@
     </section>
 
     <section class="about-panel">
+      <h3 class="account-list-title">联系管理员（工单）</h3>
+      <p class="account-note">删帖、账号、隐私等需要私下处理的事，在这里提交工单联系管理员，工单只有你和管理员能看到，回复后会邮件通知你。一般性的意见反馈，也可以直接在便签墙发「反馈」分类留言（公开可见）。</p>
+      <form class="auth-form" id="ticketForm">
+        <label>分类
+          <select id="ticketCategory">
+            <option value="删帖申请">删帖申请</option>
+            <option value="账号注销">账号注销</option>
+            <option value="信息查询与更正">信息查询与更正</option>
+            <option value="未成年人信息">未成年人信息</option>
+            <option value="隐私问题">隐私问题</option>
+            <option value="其他咨询">其他咨询</option>
+          </select>
+        </label>
+        <label>标题
+          <input type="text" id="ticketSubject" required maxlength="80" placeholder="一句话说明事项">
+        </label>
+        <label>内容
+          <textarea id="ticketContent" required maxlength="2000" rows="5" placeholder="请具体说明。例如申请删帖时，写明留言的大致内容和发布时间，方便管理员定位。"></textarea>
+        </label>
+        <p class="auth-error" id="ticketError" hidden></p>
+        <p class="auth-ok" id="ticketOk" hidden></p>
+        <button class="auth-submit" type="submit" id="ticketSubmit">提交工单</button>
+      </form>
+
+      <h3 class="account-list-title" style="margin-top: 28px;">我的工单</h3>
+      <div id="myTicketList"></div>
+      <p class="account-empty" id="myTicketEmpty" hidden>还没有提交过工单。</p>
+      <div id="myTicketDetail" hidden>
+        <h3 class="account-list-title" id="myTicketTitle"></h3>
+        <p class="account-note" id="myTicketMeta"></p>
+        <div id="myTicketThread"></div>
+        <form class="auth-form" id="ticketFollowForm">
+          <label>继续留言
+            <textarea id="ticketFollowContent" rows="3" maxlength="4000" placeholder="补充说明，或回复管理员"></textarea>
+          </label>
+          <p class="auth-error" id="ticketFollowError" hidden></p>
+          <button class="auth-submit" type="submit" id="ticketFollowSubmit">发送</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="about-panel">
       <h3 class="account-list-title">我的留言</h3>
       <p class="account-note">这里只显示你登录状态下发布的留言；未登录时发的匿名留言不在账号名下，无法在这里管理。</p>
       <p class="auth-error" id="accountError" hidden></p>
@@ -57,6 +99,7 @@
     </section>
   </main>
 
+  <script src="./captcha-ui.js"></script>
   <script src="./account.js"></script>
 </body>
 </html>

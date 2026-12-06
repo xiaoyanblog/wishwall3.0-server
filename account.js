@@ -236,10 +236,146 @@
     textarea.focus();
   }
 
+  // ----- tickets (contact the admin) -----
+  var TICKET_STATUS_TEXT = { open: "待处理", replied: "已回复", closed: "已关闭" };
+  var currentTicketId = null;
+
+  function ticketError(id, message) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = message || "";
+    el.hidden = !message;
+  }
+
+  async function loadMyTickets() {
+    var response = await fetch("./api/tickets", { headers: headers });
+    if (!response.ok) { return; }
+    var data = await response.json();
+    renderMyTickets(data.tickets || []);
+  }
+
+  function renderMyTickets(tickets) {
+    var list = document.getElementById("myTicketList");
+    var empty = document.getElementById("myTicketEmpty");
+    if (!list || !empty) { return; }
+    list.innerHTML = "";
+    empty.hidden = tickets.length > 0;
+    tickets.forEach(function (ticket) {
+      var item = document.createElement("article");
+      item.className = "my-wish-item";
+      item.style.cursor = "pointer";
+      var meta = document.createElement("div");
+      meta.className = "my-wish-meta";
+      meta.textContent = ticket.ticketNo + " · " + ticket.category + " · " +
+        (TICKET_STATUS_TEXT[ticket.status] || ticket.status) + " · " +
+        new Date(ticket.updatedAt).toLocaleString();
+      var content = document.createElement("p");
+      content.className = "my-wish-content";
+      content.textContent = ticket.subject;
+      item.appendChild(meta);
+      item.appendChild(content);
+      item.addEventListener("click", function () { openMyTicket(ticket.id); });
+      list.appendChild(item);
+    });
+  }
+
+  async function openMyTicket(ticketId) {
+    try {
+      var data = await postJson("./api/tickets", "POST", { action: "read", ticketId: ticketId });
+      renderMyTicketDetail(data);
+    } catch (error) {
+      ticketError("ticketError", error.message);
+    }
+  }
+
+  function renderMyTicketDetail(data) {
+    var ticket = data.ticket;
+    currentTicketId = ticket.id;
+    document.getElementById("myTicketTitle").textContent = ticket.ticketNo + " · " + ticket.subject;
+    document.getElementById("myTicketMeta").textContent =
+      "分类：" + ticket.category + " · 状态：" + (TICKET_STATUS_TEXT[ticket.status] || ticket.status) +
+      " · 提交于 " + new Date(ticket.createdAt).toLocaleString();
+    var thread = document.getElementById("myTicketThread");
+    thread.innerHTML = "";
+    (data.messages || []).forEach(function (msg) {
+      var item = document.createElement("div");
+      item.className = "ticket-msg " + (msg.sender === "admin" ? "ticket-msg-admin" : "ticket-msg-user");
+      var head = document.createElement("p");
+      head.className = "ticket-msg-head";
+      head.textContent = (msg.sender === "admin" ? "管理员" : "我") + " · " + new Date(msg.created_at).toLocaleString();
+      var body = document.createElement("p");
+      body.className = "ticket-msg-body";
+      body.textContent = msg.content;
+      item.appendChild(head);
+      item.appendChild(body);
+      thread.appendChild(item);
+    });
+    document.getElementById("ticketFollowForm").hidden = ticket.status === "closed";
+    document.getElementById("myTicketDetail").hidden = false;
+  }
+
+  document.getElementById("ticketForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    ticketError("ticketError", "");
+    var okEl = document.getElementById("ticketOk");
+    okEl.hidden = true;
+    var button = document.getElementById("ticketSubmit");
+    button.disabled = true;
+    try {
+      var captchaToken = "";
+      if (window.WishCaptcha && WishCaptcha.isRequired("ticket")) {
+        captchaToken = await WishCaptcha.requestToken("ticket");
+      }
+      var data = await postJson("./api/tickets", "POST", {
+        category: document.getElementById("ticketCategory").value,
+        subject: document.getElementById("ticketSubject").value.trim(),
+        content: document.getElementById("ticketContent").value.trim(),
+        captchaToken: captchaToken
+      });
+      okEl.textContent = "提交成功，工单号 " + data.ticketNo + "。管理员回复后会发邮件通知你。";
+      okEl.hidden = false;
+      document.getElementById("ticketForm").reset();
+      await loadMyTickets();
+    } catch (error) {
+      ticketError("ticketError", error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("ticketFollowForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!currentTicketId) { return; }
+    ticketError("ticketFollowError", "");
+    var input = document.getElementById("ticketFollowContent");
+    var button = document.getElementById("ticketFollowSubmit");
+    button.disabled = true;
+    try {
+      var data = await postJson("./api/tickets", "POST", {
+        action: "reply",
+        ticketId: currentTicketId,
+        content: input.value.trim()
+      });
+      input.value = "";
+      renderMyTicketDetail(data);
+      await loadMyTickets();
+    } catch (error) {
+      ticketError("ticketFollowError", error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   (async function () {
     try {
       var user = await loadMe();
-      if (user) { await loadWishes(); }
+      if (user) {
+        if (window.WishCaptcha) {
+          WishCaptcha.init("ticket").catch(function () {});
+        }
+        await loadWishes();
+        await loadMyTickets();
+      }
     } catch (error) {
       showError("加载失败，请刷新重试");
     }
