@@ -489,13 +489,23 @@ async function updateMyWish(req, res, wishId) {
     return res.status(415).json({ error: "Content-Type must be application/json" });
   }
   const db = getDb();
-  const wish = db.prepare("SELECT id, content, done_image FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
+  const wish = db.prepare("SELECT id, content, done_image, color FROM wishes WHERE id = ? AND user_id = ?").get(wishId, user.id);
   if (!wish) {
     return res.status(404).json({ error: "留言不存在或不属于你" });
   }
 
   const body = await readJson(req);
   const updates = {};
+  if (typeof body.color === "string") {
+    if (!isVip(user)) {
+      return res.status(403).json({ error: "修改便签颜色是 VIP 功能，开通 VIP 后即可使用（可用积分在积分中心兑换）" });
+    }
+    const EDITABLE_COLORS = ["green", "yellow", "purple", "pink", "blue", "orange", "gold", "violet", "mint"];
+    if (!EDITABLE_COLORS.includes(body.color)) {
+      return res.status(400).json({ error: "颜色不正确" });
+    }
+    updates.color = body.color;
+  }
   if (typeof body.content === "string") {
     const content = cleanText(body.content, 200);
     if (!content) {

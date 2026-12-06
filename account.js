@@ -13,6 +13,12 @@
     return;
   }
   var headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+  var meUser = null;
+  var EDIT_COLORS = [
+    ["green", "#c8e6c9"], ["yellow", "#fff9c4"], ["purple", "#e1bee7"],
+    ["pink", "#ffcdd2"], ["blue", "#bbdefb"], ["orange", "#ffe0b2"],
+    ["gold", "linear-gradient(135deg,#f9dc7a,#e0a92e)"], ["violet", "#b39ddb"], ["mint", "#80cbc4"]
+  ];
   var listEl = document.getElementById("myWishList");
   var emptyEl = document.getElementById("myWishEmpty");
   var errorEl = document.getElementById("accountError");
@@ -92,6 +98,7 @@
     if (adminEntry) {
       adminEntry.hidden = data.user.role !== "admin";
     }
+    meUser = data.user;
     return data.user;
   }
 
@@ -264,6 +271,30 @@
     imageInput.value = wish.doneImage || "";
     editor.appendChild(imageInput);
 
+    var chosenColor = wish.color || "green";
+    if (meUser && meUser.isVip) {
+      var colorRow = document.createElement("div");
+      colorRow.className = "edit-color-row";
+      var colorLabel = document.createElement("span");
+      colorLabel.className = "edit-color-label";
+      colorLabel.textContent = "颜色（VIP）：";
+      colorRow.appendChild(colorLabel);
+      EDIT_COLORS.forEach(function (pair) {
+        var dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "edit-color-dot" + (pair[0] === chosenColor ? " active" : "");
+        dot.style.background = pair[1];
+        dot.setAttribute("aria-label", pair[0]);
+        dot.addEventListener("click", function () {
+          chosenColor = pair[0];
+          colorRow.querySelectorAll(".edit-color-dot").forEach(function (el) { el.classList.remove("active"); });
+          dot.classList.add("active");
+        });
+        colorRow.appendChild(dot);
+      });
+      editor.appendChild(colorRow);
+    }
+
     var row = document.createElement("div");
     row.className = "my-wish-actions";
 
@@ -277,7 +308,10 @@
         var response = await fetch("./api/auth/my-wishes/" + wish.id, {
           method: "PATCH",
           headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
-          body: JSON.stringify({ content: textarea.value, doneImage: imageInput.value.trim() })
+          body: JSON.stringify(Object.assign(
+            { content: textarea.value, doneImage: imageInput.value.trim() },
+            meUser && meUser.isVip ? { color: chosenColor } : {}
+          ))
         });
         var data = await response.json().catch(function () { return {}; });
         if (!response.ok) { throw new Error(data.error || "保存失败"); }
