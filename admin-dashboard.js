@@ -899,6 +899,7 @@
       const name = document.createElement("strong");
       name.textContent = user.nickname || "（无昵称）";
       const detail = document.createElement("p");
+      const isVipNow = Boolean(user.vipUntil && new Date(user.vipUntil).getTime() > Date.now());
       const parts = [
         user.email,
         `注册于 ${formatDate(user.createdAt)}`,
@@ -922,7 +923,6 @@
         roleBadge.textContent = "管理员";
         info.appendChild(roleBadge);
       }
-      const isVipNow = user.vipUntil && new Date(user.vipUntil).getTime() > Date.now();
       if (isVipNow) {
         const vipBadge = document.createElement("span");
         vipBadge.className = "notification-status sent";
