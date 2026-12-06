@@ -77,6 +77,12 @@
         </span>
       </span>
       <div class="wish-colors" id="wishColorPicker" aria-label="颜色">
+        <button type="button" class="wish-color-trigger" id="wishColorTrigger" aria-haspopup="true" aria-expanded="false">
+          <span class="wish-color-trigger-dot" id="wishColorTriggerDot" style="background:#c8e6c9"></span>
+          <span>颜色</span>
+        </button>
+        <div class="wish-color-pop" id="wishColorPop" hidden>
+          <div class="wish-color-grid">
         <button class="wish-color-dot active" type="button" data-color="green" style="background:#c8e6c9" aria-label="绿色"></button>
         <button class="wish-color-dot" type="button" data-color="yellow" style="background:#fff9c4" aria-label="黄色"></button>
         <button class="wish-color-dot" type="button" data-color="purple" style="background:#e1bee7" aria-label="紫色"></button>
@@ -86,8 +92,10 @@
         <button class="wish-color-dot vip-color" type="button" data-color="gold" data-vip="1" style="background:linear-gradient(135deg,#f9dc7a,#e0a92e)" aria-label="金色（VIP 专属）"></button>
         <button class="wish-color-dot vip-color" type="button" data-color="violet" data-vip="1" style="background:#b39ddb" aria-label="紫罗兰（VIP 专属）"></button>
         <button class="wish-color-dot vip-color" type="button" data-color="mint" data-vip="1" style="background:#80cbc4" aria-label="薄荷（VIP 专属）"></button>
+          </div>
+          <p class="wish-form-hint" id="vipColorHint" hidden>金色、紫罗兰、薄荷是 VIP 专属颜色，开通 VIP 后可用（积分可兑换 VIP）。</p>
+        </div>
       </div>
-      <p class="wish-form-hint" id="vipColorHint" hidden>金色、紫罗兰、薄荷是 VIP 专属颜色，开通 VIP 后可用（积分可兑换 VIP）。</p>
       <button class="wish-type-btn" id="wishTypeToggle" type="button">Love</button>
       <button class="wish-btn wish-btn-submit" id="wishSubmitBtn" type="button">发布</button>
     </div>

@@ -472,15 +472,47 @@
   }
 
   function initColorPicker() {
+    const picker = document.getElementById("wishColorPicker");
+    const trigger = document.getElementById("wishColorTrigger");
+    const pop = document.getElementById("wishColorPop");
+    const triggerDot = document.getElementById("wishColorTriggerDot");
+    const hint = document.getElementById("vipColorHint");
+
+    function closePop() {
+      pop.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    }
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willShow = pop.hidden;
+      pop.hidden = !willShow;
+      trigger.setAttribute("aria-expanded", String(willShow));
+    });
+    pop.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+    document.addEventListener("click", (event) => {
+      if (!pop.hidden && !picker.contains(event.target)) {
+        closePop();
+      }
+    });
+
     document.querySelectorAll(".wish-color-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
-        const hint = document.getElementById("vipColorHint");
+        const lockedVip = dot.dataset.vip === "1" && !userIsVip;
         if (hint) {
-          hint.hidden = !(dot.dataset.vip === "1" && !userIsVip);
+          hint.hidden = !lockedVip;
         }
         document.querySelectorAll(".wish-color-dot").forEach((item) => item.classList.remove("active"));
         dot.classList.add("active");
         selectedColor = dot.dataset.color;
+        if (triggerDot) {
+          triggerDot.style.background = dot.style.background;
+        }
+        if (!lockedVip) {
+          closePop();
+        }
       });
     });
   }

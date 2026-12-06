@@ -1760,3 +1760,57 @@ button {
 .wish-card-seal + .wish-card-label {
   margin-left: 8px;
 }
+
+/* Color picker popover */
+.wish-colors {
+  position: relative;
+}
+
+.wish-color-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 999px;
+  padding: 5px 12px 5px 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wish-color-trigger-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  flex: none;
+}
+
+.wish-color-pop {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  background: #fff;
+  border: 1px solid rgba(42, 170, 188, 0.25);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(23, 66, 77, 0.18);
+  padding: 10px 12px;
+  z-index: 90;
+}
+
+.wish-color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-width: 168px;
+}
+
+.wish-color-pop .wish-color-dot {
+  width: 22px;
+  height: 22px;
+}
+
+.wish-color-pop .wish-form-hint {
+  max-width: 168px;
+}
