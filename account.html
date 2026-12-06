@@ -31,10 +31,6 @@
         <label>保密邮箱（忘记密码时接收验证码用，可留空）
           <input type="email" id="profileRecoveryEmail" maxlength="200" placeholder="可留空">
         </label>
-        <label class="checkbox-row">
-          <input type="checkbox" id="profileSafeBrowsing">
-          <span>安全浏览：开启后，便签墙上的图片全部经本站官方图床（或本站中转）加载，不再直连第三方图床，避免对方记录你的 IP 地址。</span>
-        </label>
         <p class="auth-error" id="profileError" hidden></p>
         <p class="auth-ok" id="profileOk" hidden></p>
         <button class="auth-submit" type="submit" id="profileSubmit">保存资料</button>
@@ -51,6 +47,21 @@
         <p class="auth-ok" id="passwordOk" hidden></p>
         <button class="auth-submit" type="submit" id="passwordSubmit">修改密码</button>
       </form>
+    </section>
+
+    <section class="about-panel">
+      <div class="setting-row">
+        <div>
+          <h3 class="account-list-title">安全浏览</h3>
+          <p class="account-note">开启后，便签墙上的图片全部经本站官方图床（或本站中转）加载，不再直连第三方图床，避免对方记录你的 IP 地址。切换后立即生效。</p>
+        </div>
+        <label class="switch-control">
+          <input type="checkbox" id="safeBrowsingToggle" aria-label="安全浏览开关">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="auth-ok" id="safeBrowsingOk" hidden></p>
+      <p class="auth-error" id="safeBrowsingError" hidden></p>
     </section>
 
     <section class="about-panel">

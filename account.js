@@ -53,7 +53,7 @@
       "账号：" + data.user.email + "（昵称：" + (data.user.nickname || "未设置") + "）";
     document.getElementById("profileNickname").value = data.user.nickname || "";
     document.getElementById("profileRecoveryEmail").value = data.user.recoveryEmail || "";
-    document.getElementById("profileSafeBrowsing").checked = Boolean(data.user.safeBrowsing);
+    document.getElementById("safeBrowsingToggle").checked = Boolean(data.user.safeBrowsing);
     var adminEntry = document.getElementById("adminEntryBtn");
     if (adminEntry) {
       adminEntry.hidden = data.user.role !== "admin";
@@ -81,8 +81,7 @@
     try {
       var data = await postJson("./api/auth/me", "PATCH", {
         nickname: document.getElementById("profileNickname").value.trim(),
-        recoveryEmail: document.getElementById("profileRecoveryEmail").value.trim(),
-        safeBrowsing: document.getElementById("profileSafeBrowsing").checked
+        recoveryEmail: document.getElementById("profileRecoveryEmail").value.trim()
       });
       try { window.localStorage.setItem(NICK_KEY, data.user.nickname || ""); } catch (error) { /* ignore */ }
       okEl.textContent = "资料已保存";
@@ -91,6 +90,26 @@
     } catch (error) {
       errorEl2.textContent = error.message;
       errorEl2.hidden = false;
+    }
+  });
+
+  document.getElementById("safeBrowsingToggle").addEventListener("change", async function (event) {
+    var toggle = event.target;
+    var okEl = document.getElementById("safeBrowsingOk");
+    var errorEl = document.getElementById("safeBrowsingError");
+    okEl.hidden = true;
+    errorEl.hidden = true;
+    toggle.disabled = true;
+    try {
+      await postJson("./api/auth/me", "PATCH", { safeBrowsing: toggle.checked });
+      okEl.textContent = toggle.checked ? "安全浏览已开启" : "安全浏览已关闭";
+      okEl.hidden = false;
+    } catch (error) {
+      toggle.checked = !toggle.checked;
+      errorEl.textContent = error.message || "保存失败";
+      errorEl.hidden = false;
+    } finally {
+      toggle.disabled = false;
     }
   });
 
