@@ -76,6 +76,7 @@ function publicUser(user) {
     email: user.email,
     nickname: user.nickname || "",
     recoveryEmail: user.recovery_email || "",
+    safeBrowsing: Boolean(user.safe_browsing),
     role: user.role || "user",
     createdAt: user.created_at
   };
@@ -279,6 +280,9 @@ async function updateMe(req, res) {
       return res.status(400).json({ error: "昵称不能为空" });
     }
     updates.nickname = nickname;
+  }
+  if (body.safeBrowsing !== undefined) {
+    updates.safe_browsing = body.safeBrowsing ? 1 : 0;
   }
   if (body.recoveryEmail !== undefined) {
     const recoveryEmail = String(body.recoveryEmail || "").trim().toLowerCase().slice(0, 200);

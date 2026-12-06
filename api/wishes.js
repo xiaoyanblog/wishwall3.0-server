@@ -628,6 +628,31 @@ async function verifyCaptcha({ token, settings, ip }) {
   }
 }
 
+const fs = require("fs");
+const path = require("path");
+const MIRROR_MAP_PATH = path.join(__dirname, "..", "data", "image-mirrors.json");
+let mirrorMapCache = { mtimeMs: 0, map: {} };
+
+function loadMirrorMap() {
+  try {
+    const stat = fs.statSync(MIRROR_MAP_PATH);
+    if (stat.mtimeMs !== mirrorMapCache.mtimeMs) {
+      mirrorMapCache = { mtimeMs: stat.mtimeMs, map: JSON.parse(fs.readFileSync(MIRROR_MAP_PATH, "utf8")) };
+    }
+  } catch (error) {
+    mirrorMapCache = { mtimeMs: 0, map: {} };
+  }
+  return mirrorMapCache.map;
+}
+
+function mirrorFor(row) {
+  if (!row.done_image) {
+    return "";
+  }
+  const entry = loadMirrorMap()[row.id];
+  return entry && entry.original === row.done_image && entry.mirror ? entry.mirror : "";
+}
+
 function fromDatabaseRow(row) {
   const position = normalizePosition(row);
 
@@ -640,6 +665,7 @@ function fromDatabaseRow(row) {
     status: ALLOWED_STATUS.has(row.status) ? row.status : "",
     doneNote: cleanText(row.done_note, 300),
     doneImage: cleanUrl(row.done_image, 500),
+    doneImageMirror: mirrorFor(row),
     aiReply: cleanText(row.ai_reply, 500),
     position,
     z: normalizeNumber(row.z_index, 200),

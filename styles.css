@@ -210,6 +210,20 @@ button {
   border-color: var(--color-accent);
 }
 
+.auth-form .checkbox-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.auth-form .checkbox-row input[type="checkbox"] {
+  width: auto;
+  margin-top: 3px;
+  flex: none;
+}
+
 .auth-code-row {
   display: flex;
   gap: 8px;

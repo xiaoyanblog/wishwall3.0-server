@@ -52,6 +52,7 @@
     initSubmit();
     initAuthState();
     await loadSecuritySettings();
+    await loadSafeBrowsing();
     await loadApprovedWishes();
   }
 
@@ -177,7 +178,7 @@
       card.querySelector(".wish-card-date").textContent = formatDate(wish.createdAt);
 
       const image = card.querySelector(".wish-card-done-img");
-      const imageUrl = safeImageUrl(wish.doneImage);
+      const imageUrl = displayImageUrl(wish);
       if (imageUrl) {
         image.dataset.src = imageUrl;
         image.referrerPolicy = "no-referrer";
@@ -939,6 +940,46 @@
   function nextCardZ() {
     zCounter = zCounter >= 9000 ? 300 : zCounter + 1;
     return zCounter;
+  }
+
+  let safeBrowsingOn = false;
+
+  async function loadSafeBrowsing() {
+    const token = window.localStorage.getItem("wishwall_user_token");
+    if (!token) {
+      return;
+    }
+    try {
+      const response = await fetch("./api/auth/me", {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+      });
+      const data = await response.json().catch(() => ({}));
+      safeBrowsingOn = Boolean(response.ok && data.user && data.user.safeBrowsing);
+    } catch (error) {
+      safeBrowsingOn = false;
+    }
+  }
+
+  // With Safe Browsing on, never load an image straight from a
+  // third-party host: prefer the official-host mirror, and relay
+  // anything not yet mirrored through this site.
+  function displayImageUrl(wish) {
+    const raw = String(wish.doneImage || "");
+    const url = safeImageUrl(raw);
+    if (!url || !safeBrowsingOn) {
+      return url;
+    }
+    try {
+      if (new URL(url).hostname === "tc.guoshengsheng.eu.org") {
+        return url;
+      }
+    } catch (error) {
+      return url;
+    }
+    if (wish.doneImageMirror) {
+      return wish.doneImageMirror;
+    }
+    return `./api/img-proxy?u=${encodeURIComponent(raw)}`;
   }
 
   function safeImageUrl(value) {

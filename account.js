@@ -53,6 +53,7 @@
       "账号：" + data.user.email + "（昵称：" + (data.user.nickname || "未设置") + "）";
     document.getElementById("profileNickname").value = data.user.nickname || "";
     document.getElementById("profileRecoveryEmail").value = data.user.recoveryEmail || "";
+    document.getElementById("profileSafeBrowsing").checked = Boolean(data.user.safeBrowsing);
     var adminEntry = document.getElementById("adminEntryBtn");
     if (adminEntry) {
       adminEntry.hidden = data.user.role !== "admin";
@@ -80,7 +81,8 @@
     try {
       var data = await postJson("./api/auth/me", "PATCH", {
         nickname: document.getElementById("profileNickname").value.trim(),
-        recoveryEmail: document.getElementById("profileRecoveryEmail").value.trim()
+        recoveryEmail: document.getElementById("profileRecoveryEmail").value.trim(),
+        safeBrowsing: document.getElementById("profileSafeBrowsing").checked
       });
       try { window.localStorage.setItem(NICK_KEY, data.user.nickname || ""); } catch (error) { /* ignore */ }
       okEl.textContent = "资料已保存";
