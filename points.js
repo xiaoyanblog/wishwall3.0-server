@@ -134,6 +134,29 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     loadState().catch(function (error) { console.error(error); });
+    $("redeemCodeBtn").addEventListener("click", async function () {
+      var input = $("redeemCodeInput");
+      var code = input.value.trim();
+      if (!code) {
+        showMsg("pointsError", "请输入兑换码");
+        return;
+      }
+      var btn = $("redeemCodeBtn");
+      btn.disabled = true;
+      showMsg("pointsError", "");
+      showMsg("pointsOk", "");
+      try {
+        var data = await postAction({ action: "redeem-code", code: code });
+        state = data;
+        render();
+        input.value = "";
+        showMsg("pointsOk", data.message || "兑换成功");
+      } catch (error) {
+        showMsg("pointsError", error.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
     $("checkinBtn").addEventListener("click", async function () {
       var btn = $("checkinBtn");
       btn.disabled = true;

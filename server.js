@@ -57,6 +57,7 @@ const API_ROUTES = {
   "/api/points": require("./api/points"),
   "/api/notifications": require("./api/notifications"),
   "/api/upload-image": require("./api/upload-image"),
+  "/api/redeem-codes": require("./api/redeem-codes"),
   "/api/altcha/challenge": require("./api/altcha"),
   "/api/altcha/verify": require("./api/altcha")
 };

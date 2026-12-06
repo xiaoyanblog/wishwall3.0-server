@@ -77,6 +77,31 @@ function handleCheckin(req, res, user) {
   return res.status(200).json({ ok: true, gained: CHECKIN_POINTS, ...stateFor(freshUser(user.id)) });
 }
 
+function handleRedeemCode(req, res, user, body) {
+  const code = String(body.code || "").trim().toUpperCase();
+  if (!code) {
+    return res.status(400).json({ error: "请输入兑换码" });
+  }
+  const db = getDb();
+  const row = db.prepare("SELECT id, code, vip_days, used_by FROM redeem_codes WHERE code = ?").get(code);
+  if (!row) {
+    return res.status(400).json({ error: "兑换码不正确，请核对后重试" });
+  }
+  if (row.used_by) {
+    return res.status(400).json({ error: "这个兑换码已经被用过了" });
+  }
+  const nowIso = new Date().toISOString();
+  const claim = db.prepare("UPDATE redeem_codes SET used_by = ?, used_at = ? WHERE id = ? AND used_by = ''").run(user.id, nowIso, row.id);
+  if (!claim || claim.changes === 0) {
+    return res.status(400).json({ error: "这个兑换码已经被用过了" });
+  }
+  const newUntil = extendVip(user.vip_until, row.vip_days);
+  db.prepare("UPDATE users SET vip_until = ? WHERE id = ?").run(newUntil, user.id);
+  const { createNotification } = require("../lib/notify");
+  createNotification(db, user.id, "兑换码兑换成功", `你使用兑换码兑换了 ${row.vip_days} 天 VIP，VIP 到期时间 ${new Date(newUntil).toLocaleDateString("zh-CN")}。`);
+  return res.status(200).json({ ok: true, days: row.vip_days, vipUntil: newUntil, message: `兑换成功，获得 ${row.vip_days} 天 VIP`, ...stateFor(freshUser(user.id)) });
+}
+
 function handleRedeem(req, res, user, body) {
   const item = MALL_ITEMS.find((entry) => entry.id === body.itemId);
   if (!item) {
@@ -116,6 +141,9 @@ module.exports = async function handler(req, res) {
     }
     if (body.action === "redeem") {
       return handleRedeem(req, res, user, body);
+    }
+    if (body.action === "redeem-code") {
+      return handleRedeemCode(req, res, user, body);
     }
     return res.status(400).json({ error: "未知操作" });
   } catch (error) {

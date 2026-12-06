@@ -23,6 +23,7 @@
         <button class="sidebar-menu-btn" type="button" data-panel="adminLogPanel">后台日志</button>
         <button class="sidebar-menu-btn" type="button" data-panel="usersPanel">用户管理</button>
         <button class="sidebar-menu-btn" type="button" data-panel="ticketsPanel">工单管理</button>
+        <button class="sidebar-menu-btn" type="button" data-panel="redeemCodesPanel">兑换码</button>
       </nav>
       <div class="sidebar-actions">
         <a class="home-link" href="./index.html">返回标签墙</a>
@@ -561,6 +562,28 @@
         <div class="empty-state" id="ticketEmptyState" hidden>
           <h2>暂无工单</h2>
           <p>有访客提交工单时会出现在这里，并同时发邮件提醒你。</p>
+        </div>
+      </section>
+
+      <section class="admin-panel security-panel" id="redeemCodesPanel">
+        <div class="inbox-heading">
+          <div>
+            <h2>VIP 兑换码</h2>
+            <p>生成兑换码发给访客，对方在积分中心的「兑换码」一栏输入即可兑换对应天数的 VIP。已使用的兑换码不能删除。</p>
+          </div>
+          <span class="pill-actions"><button class="quiet-btn" id="reloadCodesBtn" type="button">刷新</button></span>
+        </div>
+        <div class="mini-form">
+          <label>VIP 天数 <input type="number" id="codeDays" value="30" min="1" max="3650"></label>
+          <label>生成数量 <input type="number" id="codeCount" value="10" min="1" max="100"></label>
+          <label>备注 <input type="text" id="codeNote" maxlength="100" placeholder="例如：活动赠送"></label>
+          <span class="pill-actions"><button class="save-btn" id="generateCodesBtn" type="button">生成兑换码</button></span>
+        </div>
+        <p class="users-count" id="codesGeneratedNote"></p>
+        <div class="notification-list" id="codeList" aria-live="polite"></div>
+        <div class="empty-state" id="codeEmptyState" hidden>
+          <h2>暂无兑换码</h2>
+          <p>用上面的表单生成第一批兑换码。</p>
         </div>
       </section>
 

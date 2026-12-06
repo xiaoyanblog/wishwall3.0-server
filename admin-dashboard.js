@@ -8,6 +8,7 @@
   const adminLogsApiUrl = "/api/admin-logs";
   const usersApiUrl = "/api/users";
   const ticketsApiUrl = "/api/tickets";
+  const codesApiUrl = "/api/redeem-codes";
   const loginUrl = "./admin.html";
   const tokenKey = "wishWallAdminToken";
   const typeLabels = {
@@ -52,6 +53,10 @@
     usersPanel: {
       title: "用户管理",
       desc: "查看注册游客账号，可以封禁或删除用户；删除用户会一并删除他名下的留言。"
+    },
+    redeemCodesPanel: {
+      title: "兑换码",
+      desc: "生成和管理 VIP 兑换码，访客在积分中心输入即可兑换 VIP。"
     },
     ticketsPanel: {
       title: "工单管理",
@@ -105,6 +110,30 @@
     on("reloadTicketsBtn", "click", async () => {
       await loadTickets();
       toast("工单列表已刷新");
+    });
+    on("reloadCodesBtn", "click", async () => {
+      await loadRedeemCodes();
+      toast("兑换码列表已刷新");
+    });
+    on("generateCodesBtn", "click", async () => {
+      const days = Number(document.getElementById("codeDays").value);
+      const count = Number(document.getElementById("codeCount").value);
+      const note = document.getElementById("codeNote").value.trim();
+      if (!Number.isInteger(days) || days < 1 || !Number.isInteger(count) || count < 1) {
+        toast("请填写正确的天数和数量");
+        return;
+      }
+      try {
+        const data = await requestJson(codesApiUrl, {
+          method: "POST",
+          body: JSON.stringify({ days, count, note })
+        });
+        document.getElementById("codesGeneratedNote").textContent = `刚生成 ${data.codes.length} 个：${data.codes.join("、")}`;
+        toast(`已生成 ${data.codes.length} 个兑换码`);
+        loadRedeemCodes().catch((error) => console.error(error));
+      } catch (error) {
+        toast(error.message || "生成失败");
+      }
     });
     on("ticketStatusFilter", "change", () => {
       loadTickets().catch((error) => console.error(error));
@@ -243,6 +272,66 @@
     if (panelId === "ticketsPanel") {
       loadTickets().catch((error) => console.error(error));
     }
+    if (panelId === "redeemCodesPanel") {
+      loadRedeemCodes().catch((error) => console.error(error));
+    }
+  }
+
+  async function loadRedeemCodes() {
+    const data = await requestJson(codesApiUrl);
+    const list = document.getElementById("codeList");
+    const empty = document.getElementById("codeEmptyState");
+    const codes = data.codes || [];
+    list.innerHTML = "";
+    empty.hidden = codes.length > 0;
+    codes.forEach((entry) => {
+      const row = document.createElement("article");
+      row.className = "notification-item";
+      const info = document.createElement("div");
+      if (!entry.usedBy) {
+        const badge = document.createElement("span");
+        badge.className = "notification-status sent";
+        badge.textContent = "未使用";
+        info.appendChild(badge);
+      }
+      const codeEl = document.createElement("strong");
+      codeEl.textContent = entry.code;
+      const meta = document.createElement("p");
+      const parts = [`${entry.vipDays} 天 VIP`, `生成于 ${formatDate(entry.createdAt)}`];
+      if (entry.note) {
+        parts.push(entry.note);
+      }
+      if (entry.usedBy) {
+        parts.push(`已被 ${entry.usedEmail || entry.usedBy} 于 ${formatDate(entry.usedAt)} 使用`);
+      }
+      meta.textContent = parts.join(" · ");
+      info.appendChild(codeEl);
+      info.appendChild(meta);
+      row.appendChild(info);
+      if (!entry.usedBy) {
+        const actions = document.createElement("div");
+        actions.className = "notification-meta pill-actions";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "quiet-btn danger-btn";
+        delBtn.textContent = "删除";
+        delBtn.addEventListener("click", async () => {
+          if (!window.confirm(`确定要删除兑换码 ${entry.code} 吗？`)) {
+            return;
+          }
+          try {
+            await requestJson(`${codesApiUrl}?id=${entry.id}`, { method: "DELETE" });
+            toast("兑换码已删除");
+            loadRedeemCodes().catch((error) => console.error(error));
+          } catch (error) {
+            toast(error.message || "删除失败");
+          }
+        });
+        actions.appendChild(delBtn);
+        row.appendChild(actions);
+      }
+      list.appendChild(row);
+    });
   }
 
   async function loadWishes() {
