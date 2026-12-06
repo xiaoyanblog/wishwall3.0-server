@@ -2,7 +2,8 @@ const net = require("net");
 const tls = require("tls");
 
 const ALLOWED_TYPES = new Set(["love", "wish", "feedback"]);
-const ALLOWED_COLORS = new Set(["green", "yellow", "purple", "pink", "blue", "orange"]);
+const ALLOWED_COLORS = new Set(["green", "yellow", "purple", "pink", "blue", "orange", "gold", "violet", "mint"]);
+const VIP_COLOR_SET = new Set(["gold", "violet", "mint"]);
 const ALLOWED_STATUS = new Set(["", "doing", "done"]);
 const NOTIFICATION_PROVIDERS = new Set(["smtp", "brevo"]);
 const submitAttempts = new Map();
@@ -74,6 +75,13 @@ async function submitWish(req, res) {
 
     if (settings.requireLoginToPost && !sessionUser) {
       return res.status(401).json({ error: "本站已开启「登录后留言」，请先登录或注册后再留言" });
+    }
+
+    if (VIP_COLOR_SET.has(color)) {
+      const { isVip } = require("../lib/vip");
+      if (!sessionUser || !isVip(sessionUser)) {
+        return res.status(403).json({ error: "这个颜色是 VIP 专属颜色，开通 VIP 后即可使用（可用积分在积分中心兑换）" });
+      }
     }
 
     if (settings.dailyLimitEnabled) {

@@ -54,6 +54,7 @@ const API_ROUTES = {
   "/api/setup": require("./api/setup"),
   "/api/tickets": require("./api/tickets"),
   "/api/img-proxy": require("./api/img-proxy"),
+  "/api/points": require("./api/points"),
   "/api/altcha/challenge": require("./api/altcha"),
   "/api/altcha/verify": require("./api/altcha")
 };

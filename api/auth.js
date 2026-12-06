@@ -6,6 +6,7 @@ const { getDb } = require("../lib/localdb");
 const { checkActionCaptcha } = require("../lib/captcha");
 const { hashPassword, verifyPassword, createSession, deleteSession, bearerToken, currentUser } = require("../lib/users");
 const { sendMail } = require("../lib/mailer");
+const { isVip } = require("../lib/vip");
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const codeSendAttempts = new Map();
@@ -76,7 +77,10 @@ function publicUser(user) {
     email: user.email,
     nickname: user.nickname || "",
     recoveryEmail: user.recovery_email || "",
-    safeBrowsing: Boolean(user.safe_browsing),
+    safeBrowsing: Boolean(user.safe_browsing) && isVip(user),
+    points: user.points || 0,
+    vipUntil: user.vip_until || "",
+    isVip: isVip(user),
     role: user.role || "user",
     createdAt: user.created_at
   };
@@ -282,6 +286,9 @@ async function updateMe(req, res) {
     updates.nickname = nickname;
   }
   if (body.safeBrowsing !== undefined) {
+    if (body.safeBrowsing && !isVip(user)) {
+      return res.status(403).json({ error: "安全浏览是 VIP 功能，开通 VIP 后即可使用（可用积分在积分中心兑换）" });
+    }
     updates.safe_browsing = body.safeBrowsing ? 1 : 0;
   }
   if (body.recoveryEmail !== undefined) {

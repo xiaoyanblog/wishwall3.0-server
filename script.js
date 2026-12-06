@@ -15,7 +15,10 @@
     purple: "rgb(229,215,255)",
     pink: "rgb(255,224,227)",
     blue: "rgb(199,240,255)",
-    orange: "rgb(255,216,168)"
+    orange: "rgb(255,216,168)",
+    gold: "rgb(255,224,138)",
+    violet: "rgb(198,168,255)",
+    mint: "rgb(153,236,203)"
   };
 
   let wishes = [];
@@ -460,6 +463,17 @@
   function initColorPicker() {
     document.querySelectorAll(".wish-color-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
+        if (dot.dataset.vip === "1" && !userIsVip) {
+          const hint = document.getElementById("vipColorHint");
+          if (hint) {
+            hint.hidden = false;
+          }
+          return;
+        }
+        const hint = document.getElementById("vipColorHint");
+        if (hint) {
+          hint.hidden = true;
+        }
         document.querySelectorAll(".wish-color-dot").forEach((item) => item.classList.remove("active"));
         dot.classList.add("active");
         selectedColor = dot.dataset.color;
@@ -943,10 +957,12 @@
   }
 
   let safeBrowsingOn = false;
+  let userIsVip = false;
 
   async function loadSafeBrowsing() {
     const token = window.localStorage.getItem("wishwall_user_token");
     if (!token) {
+      applyVipColorLocks();
       return;
     }
     try {
@@ -955,9 +971,18 @@
       });
       const data = await response.json().catch(() => ({}));
       safeBrowsingOn = Boolean(response.ok && data.user && data.user.safeBrowsing);
+      userIsVip = Boolean(response.ok && data.user && data.user.isVip);
     } catch (error) {
       safeBrowsingOn = false;
+      userIsVip = false;
     }
+    applyVipColorLocks();
+  }
+
+  function applyVipColorLocks() {
+    document.querySelectorAll(".wish-color-dot[data-vip='1']").forEach((dot) => {
+      dot.classList.toggle("locked", !userIsVip);
+    });
   }
 
   // With Safe Browsing on, never load an image straight from a

@@ -4,7 +4,7 @@ const { logAdminAction } = require("../lib/admin-log");
 
 
 const ALLOWED_TYPES = new Set(["love", "wish", "feedback"]);
-const ALLOWED_COLORS = new Set(["green", "yellow", "purple", "pink", "blue", "orange"]);
+const ALLOWED_COLORS = new Set(["green", "yellow", "purple", "pink", "blue", "orange", "gold", "violet", "mint"]);
 const ALLOWED_STATUS = new Set(["", "doing", "done"]);
 const authFailures = new Map();
 

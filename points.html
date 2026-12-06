@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>积分中心 · 便签墙</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="scroll-page">
+  <main class="about-wrap auth-wrap">
+    <a class="about-back" href="./account.html">← 返回个人中心</a>
+
+    <header class="page-header about-header">
+      <h1 class="page-title">积分中心</h1>
+      <p class="page-desc">每天签到得积分，积分可以在兑换商城换 VIP。VIP 可以使用「安全浏览」，还能解锁专属贴纸颜色（金色、紫罗兰、薄荷）。</p>
+    </header>
+
+    <section class="about-panel">
+      <div class="points-summary">
+        <div>
+          <span class="points-label">我的积分</span>
+          <strong class="points-value" id="pointsValue">--</strong>
+        </div>
+        <div>
+          <span class="points-label">VIP 状态</span>
+          <strong class="points-value" id="vipStatus">--</strong>
+        </div>
+      </div>
+      <p class="auth-error" id="pointsError" hidden></p>
+      <p class="auth-ok" id="pointsOk" hidden></p>
+    </section>
+
+    <section class="about-panel">
+      <h3 class="account-list-title">每日签到</h3>
+      <p class="account-note" id="checkinNote">每天签到可获得积分，签到按北京时间计算。</p>
+      <button class="auth-submit" type="button" id="checkinBtn">签到</button>
+      <div id="checkinList"></div>
+    </section>
+
+    <section class="about-panel">
+      <h3 class="account-list-title">兑换商城</h3>
+      <p class="account-note">用积分兑换 VIP 时长，多次兑换会顺延到期时间。</p>
+      <div id="mallList"></div>
+    </section>
+
+    <section class="about-panel">
+      <h3 class="account-list-title">积分明细</h3>
+      <div id="pointLogList"></div>
+      <p class="account-empty" id="pointLogEmpty" hidden>暂无积分记录。</p>
+    </section>
+  </main>
+
+  <script src="./points.js"></script>
+</body>
+</html>
