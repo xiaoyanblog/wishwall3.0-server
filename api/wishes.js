@@ -16,10 +16,15 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    return listApprovedWishes(res);
+    return listApprovedWishes(req, res);
   }
 
   if (req.method === "POST") {
+    const peek = await readJson(req).catch(() => ({}));
+    if (peek && peek.action === "like") {
+      return handleLike(req, res, peek);
+    }
+
     if (!rateLimit(submitAttempts, getClientKey(req), 8, 60 * 1000)) {
       return res.status(429).json({ error: "提交太频繁了，请稍后再试" });
     }
@@ -34,13 +39,73 @@ module.exports = async function handler(req, res) {
   return res.status(405).json({ error: "Method not allowed" });
 };
 
-async function listApprovedWishes(res) {
+function likeIdentity(req, visitorRaw) {
+  try {
+    const { currentUser } = require("../lib/users");
+    const user = currentUser(req);
+    if (user) {
+      return "u:" + user.id;
+    }
+  } catch (error) { /* fall through to visitor identity */ }
+  const visitor = String(visitorRaw || "");
+  return /^[A-Za-z0-9-]{8,64}$/.test(visitor) ? "v:" + visitor : "";
+}
+
+async function handleLike(req, res, body) {
+  try {
+    const { getDb } = require("../lib/localdb");
+    const identity = likeIdentity(req, body.visitorId);
+    if (!identity) {
+      return res.status(400).json({ error: "无法识别你的身份，刷新页面再试试" });
+    }
+    const wishId = String(body.wishId || "");
+    const db = getDb();
+    const wish = db.prepare("SELECT id, approved FROM wishes WHERE id = ?").get(wishId);
+    if (!wish || !wish.approved) {
+      return res.status(404).json({ error: "这条留言不存在" });
+    }
+    const existing = db.prepare("SELECT wish_id FROM wish_likes WHERE wish_id = ? AND identity = ?").get(wishId, identity);
+    let liked;
+    if (existing) {
+      db.prepare("DELETE FROM wish_likes WHERE wish_id = ? AND identity = ?").run(wishId, identity);
+      liked = false;
+    } else {
+      db.prepare("INSERT INTO wish_likes (wish_id, identity, created_at) VALUES (?, ?, ?)").run(wishId, identity, new Date().toISOString());
+      liked = true;
+    }
+    const countRow = db.prepare("SELECT COUNT(*) AS c FROM wish_likes WHERE wish_id = ?").get(wishId);
+    return res.status(200).json({ ok: true, liked, likeCount: countRow ? countRow.c : 0 });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "点赞失败，请稍后再试" });
+  }
+}
+
+async function listApprovedWishes(req, res) {
   try {
     const rows = await supabaseRequest(
       "/rest/v1/wishes?approved=eq.true&select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,pinned,pinned_at,pinned_until,created_at&order=created_at.desc&limit=120"
     );
 
     const wishes = rows.map(fromDatabaseRow);
+    try {
+      const { getDb } = require("../lib/localdb");
+      const db = getDb();
+      const counts = db.prepare("SELECT wish_id, COUNT(*) AS c FROM wish_likes GROUP BY wish_id").all();
+      const countMap = new Map(counts.map((row) => [row.wish_id, row.c]));
+      const url = new URL(req.url, "http://localhost");
+      const identity = likeIdentity(req, url.searchParams.get("v"));
+      const likedSet = new Set();
+      if (identity) {
+        db.prepare("SELECT wish_id FROM wish_likes WHERE identity = ?").all(identity).forEach((row) => likedSet.add(row.wish_id));
+      }
+      wishes.forEach((wish) => {
+        wish.likeCount = countMap.get(wish.id) || 0;
+        wish.liked = likedSet.has(wish.id);
+      });
+    } catch (error) {
+      console.error(error);
+    }
     // Pinned wishes (a VIP perk) start on top of the stack: give
     // them a high z band, newest pin highest. This is only the
     // initial stacking — dragging any card raises it above them.

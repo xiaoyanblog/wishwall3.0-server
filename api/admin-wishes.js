@@ -80,7 +80,7 @@ async function listWishes(req, res) {
   try {
     const limit = clampNumber(Number(req.query.limit || 200), 1, 500);
     const rows = await supabaseRequest(
-      `/rest/v1/wishes?select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,approved,ip_address,ip_recorded,user_id,created_at&order=created_at.desc&limit=${limit}`
+      `/rest/v1/wishes?select=id,content,nickname,type,color,status,done_note,done_image,ai_reply,position_left,position_top,position_rotate,z_index,approved,ip_address,ip_recorded,user_id,pinned,pinned_at,pinned_until,created_at&order=created_at.desc&limit=${limit}`
     );
 
     const wishes = rows.map(fromDatabaseRow);
@@ -153,6 +153,20 @@ function buildUpdatePayload(body) {
 
   if (typeof body.approved === "boolean") {
     payload.approved = body.approved;
+  }
+
+  if (typeof body.pinned === "boolean") {
+    // Admin pinning is free and long-term (the points-priced pins
+    // are the visitor-facing path in the personal center).
+    if (body.pinned) {
+      payload.pinned = 1;
+      payload.pinned_at = new Date().toISOString();
+      payload.pinned_until = new Date(Date.now() + 3650 * 24 * 60 * 60 * 1000).toISOString();
+    } else {
+      payload.pinned = 0;
+      payload.pinned_at = "";
+      payload.pinned_until = "";
+    }
   }
 
   if (typeof body.content !== "undefined") {
@@ -331,6 +345,8 @@ function fromDatabaseRow(row) {
     doneImage: cleanUrl(row.done_image, 500),
     aiReply: cleanText(row.ai_reply, 500),
     approved: Boolean(row.approved),
+    pinned: Boolean(row.pinned) && Boolean(row.pinned_until) && row.pinned_until > new Date().toISOString(),
+    pinnedUntil: row.pinned_until || "",
     ipAddress: row.ip_recorded ? cleanIp(row.ip_address) : "",
     ipRecorded: Boolean(row.ip_recorded),
     userId: row.user_id || "",

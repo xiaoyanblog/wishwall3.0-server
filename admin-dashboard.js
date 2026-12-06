@@ -500,7 +500,7 @@
   }
 
   function fillCard(card, wish) {
-    card.querySelector(".type-pill").textContent = `${typeLabels[wish.type] || wish.type} / ${statusLabels[wish.status] || "无"}`;
+    card.querySelector(".type-pill").textContent = `${typeLabels[wish.type] || wish.type} / ${statusLabels[wish.status] || "无"}${wish.pinned ? " · 已置顶" : ""}`;
 
     const visibility = card.querySelector(".visibility-pill");
     visibility.textContent = wish.approved ? "公开显示" : "已隐藏";
@@ -520,6 +520,10 @@
     toggleButton.textContent = wish.approved ? "隐藏" : "公开";
     toggleButton.classList.toggle("hide", wish.approved);
     toggleButton.addEventListener("click", () => updateWish(wish.id, { approved: !wish.approved }));
+
+    const pinButton = card.querySelector(".pin-btn");
+    pinButton.textContent = wish.pinned ? "取消置顶" : "置顶";
+    pinButton.addEventListener("click", () => updateWish(wish.id, { pinned: !wish.pinned }));
 
     card.querySelector(".save-btn").addEventListener("click", () => saveCard(card, wish.id));
     card.querySelector(".detail-btn").addEventListener("click", () => showWishDetail(wish));

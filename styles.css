@@ -1956,3 +1956,57 @@ button {
 .pin-chooser {
   margin-top: 8px;
 }
+
+/* Like button on wish cards */
+.wish-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: rgba(0, 0, 0, 0.45);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.wish-like svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.wish-like:hover {
+  transform: scale(1.08);
+  color: #e5486c;
+}
+
+.wish-like.liked {
+  color: #e5486c;
+  background: rgba(229, 72, 108, 0.12);
+}
+
+.wish-like.liked svg {
+  fill: #e5486c;
+  stroke: #e5486c;
+}
+
+/* Pin badge in the personal center's wish list */
+.pin-badge {
+  display: inline-flex;
+  margin-left: 6px;
+  color: #d4a017;
+  vertical-align: -2px;
+}
+
+.pin-badge svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}

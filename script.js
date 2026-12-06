@@ -148,9 +148,29 @@
     }
   }
 
+  function visitorId() {
+    try {
+      let id = window.localStorage.getItem("wishwall_visitor_id");
+      if (!id) {
+        id = window.crypto && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+        window.localStorage.setItem("wishwall_visitor_id", id);
+      }
+      return id;
+    } catch (error) {
+      return "";
+    }
+  }
+
   async function loadApprovedWishes() {
     try {
-      const response = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+      const token = window.localStorage.getItem("wishwall_user_token");
+      const headers = { Accept: "application/json" };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      const response = await fetch(`${apiUrl}?v=${encodeURIComponent(visitorId())}`, { headers });
       const data = await response.json();
 
       if (!response.ok) {
@@ -220,6 +240,41 @@
           delete image.dataset.loadingStarted;
           image.removeAttribute("src");
           loadCardImage(card);
+        });
+      }
+
+      const likeBtn = card.querySelector(".wish-like");
+      if (likeBtn) {
+        const likeCount = likeBtn.querySelector(".wish-like-count");
+        likeCount.textContent = String(wish.likeCount || 0);
+        likeBtn.classList.toggle("liked", Boolean(wish.liked));
+        likeBtn.addEventListener("click", async (event) => {
+          event.stopPropagation();
+          likeBtn.disabled = true;
+          try {
+            const token = window.localStorage.getItem("wishwall_user_token");
+            const likeHeaders = { "Content-Type": "application/json" };
+            if (token) {
+              likeHeaders.Authorization = `Bearer ${token}`;
+            }
+            const response = await fetch(apiUrl, {
+              method: "POST",
+              headers: likeHeaders,
+              body: JSON.stringify({ action: "like", wishId: wish.id, visitorId: visitorId() })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(data.error || "点赞失败");
+            }
+            wish.liked = data.liked;
+            wish.likeCount = data.likeCount;
+            likeCount.textContent = String(data.likeCount || 0);
+            likeBtn.classList.toggle("liked", Boolean(data.liked));
+          } catch (error) {
+            toast(error.message || "点赞失败，请稍后再试");
+          } finally {
+            likeBtn.disabled = false;
+          }
         });
       }
 
