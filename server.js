@@ -55,6 +55,8 @@ const API_ROUTES = {
   "/api/tickets": require("./api/tickets"),
   "/api/img-proxy": require("./api/img-proxy"),
   "/api/points": require("./api/points"),
+  "/api/notifications": require("./api/notifications"),
+  "/api/upload-image": require("./api/upload-image"),
   "/api/altcha/challenge": require("./api/altcha"),
   "/api/altcha/verify": require("./api/altcha")
 };
@@ -134,7 +136,9 @@ const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(parsed.pathname);
   const handler =
     API_ROUTES[pathname] ||
-    (pathname.startsWith("/api/auth/")
+    (pathname.startsWith("/api/img-file/")
+      ? require("./api/upload-image").serveFile
+      : pathname.startsWith("/api/auth/")
       ? authHandler
       : pathname === "/api/users" || pathname.startsWith("/api/users/")
         ? usersHandler

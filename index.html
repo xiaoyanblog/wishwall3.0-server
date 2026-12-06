@@ -50,6 +50,11 @@
         添加照片
       </label>
       <span class="wish-image-field" id="wishImageField" hidden>
+        <span class="img-source-switch">
+          <button type="button" class="img-source-btn active" id="imgSourceThirdBtn">第三方图床</button>
+          <button type="button" class="img-source-btn" id="imgSourceOfficialBtn">官方图床 · VIP</button>
+        </span>
+        <span id="imgThirdWrap">
         <input type="url" class="wish-input-image" id="wishImageUrl" placeholder="图片 URL / 图床地址" maxlength="500" aria-label="图片链接">
         <button type="button" class="wish-image-help-btn" id="wishImageHelpBtn" aria-label="什么是图床地址" aria-expanded="false">?</button>
         <span class="wish-image-help" id="wishImageHelp" hidden>
@@ -58,6 +63,12 @@
           <span class="wish-image-help-text">步骤：① 打开图床网站 → ② 上传照片 → ③ 复制它给的图片链接 → ④ 回来粘贴。</span>
           <span class="wish-image-help-text">小提示：尽量选口碑好、稳定的大图床，图片能保存得更久；不知名的小图床可能关站或删图，照片就会失效、显示不出来。</span>
           <a class="wish-image-help-link" href="https://www.bing.com/search?q=%E5%85%8D%E8%B4%B9%E5%9B%BE%E5%BA%8A" target="_blank" rel="noopener noreferrer">去必应搜索一个图床 →</a>
+        </span>
+        </span>
+        <span id="imgOfficialWrap" hidden>
+          <input type="file" id="wishImageFile" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="选择要上传的照片">
+          <span class="wish-image-status" id="officialUploadStatus"></span>
+          <span class="wish-image-help-text">官方图床的好处：照片先保存在本站服务器、随后自动同步到官方图床，存储更稳定，不会被第三方图床删图或加防盗链，打开也更快。上传是 VIP 专属功能（5MB 以内）。</span>
         </span>
       </span>
       <div class="wish-colors" id="wishColorPicker" aria-label="颜色">

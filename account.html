@@ -67,6 +67,15 @@
     </section>
 
     <section class="about-panel">
+      <div class="setting-row">
+        <h3 class="account-list-title">通知中心 <span class="notify-badge" id="notifyBadge" hidden></span></h3>
+        <button class="auth-code-btn" type="button" id="notifyReadAllBtn">全部标为已读</button>
+      </div>
+      <div id="notifyList"></div>
+      <p class="account-empty" id="notifyEmpty" hidden>暂无通知。</p>
+    </section>
+
+    <section class="about-panel">
       <h3 class="account-list-title">我的留言</h3>
       <p class="account-note">这里只显示你登录状态下发布的留言；未登录时发的匿名留言不在账号名下，无法在这里管理。</p>
       <p class="auth-error" id="accountError" hidden></p>

@@ -90,6 +90,8 @@ function handleRedeem(req, res, user, body) {
   const newUntil = extendVip(user.vip_until, item.days);
   addPoints(db, user, -item.price, `兑换 ${item.name}`, nowIso);
   db.prepare("UPDATE users SET vip_until = ? WHERE id = ?").run(newUntil, user.id);
+  const { createNotification } = require("../lib/notify");
+  createNotification(db, user.id, "兑换成功", `你用 ${item.price} 积分兑换了 ${item.name}，VIP 到期时间 ${new Date(newUntil).toLocaleDateString("zh-CN")}。`);
   return res.status(200).json({ ok: true, item: item.name, vipUntil: newUntil, ...stateFor(freshUser(user.id)) });
 }
 

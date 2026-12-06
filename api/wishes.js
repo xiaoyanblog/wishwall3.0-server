@@ -737,6 +737,10 @@ function cleanUrl(value, maxLength) {
     return "";
   }
 
+  if (/^\/api\/img-file\/[0-9a-f-]{36}\.(png|jpg|gif|webp)$/.test(text)) {
+    return text;
+  }
+
   try {
     const url = new URL(text);
     return url.protocol === "https:" ? text : "";

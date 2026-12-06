@@ -1164,6 +1164,8 @@
       ["状态", user.banned ? "已封禁" : "正常"],
       ["角色", user.role === "admin" ? "管理员" : "普通用户"],
       ["留言数量", `${user.wishCount} 条`],
+      ["积分", `${user.points ?? 0} 分`],
+      ["VIP", user.vipUntil && new Date(user.vipUntil).getTime() > Date.now() ? `到期 ${formatDate(user.vipUntil)}` : "未开通"],
       ["注册时间", formatDate(user.createdAt)],
       ["注册 IP", user.registerIp || "未记录"],
       ["最近登录", user.lastLoginAt ? formatDate(user.lastLoginAt) : "暂无"],
@@ -1313,6 +1315,52 @@
         openUserDetail(selectedUser.id).catch((error) => console.error(error));
       } catch (error) {
         toast(error.message || "重置失败");
+      }
+    });
+
+    on("grantPointsBtn", "click", async () => {
+      if (!selectedUser) return;
+      const amount = Number(document.getElementById("detailGrantPoints").value);
+      if (!Number.isInteger(amount) || amount === 0) {
+        toast("请输入非零的积分数量");
+        return;
+      }
+      if (!window.confirm(`确定要给 ${selectedUser.email} ${amount > 0 ? "赠送" : "扣减"} ${Math.abs(amount)} 积分吗？`)) {
+        return;
+      }
+      try {
+        const data = await requestJson(`${usersApiUrl}/${selectedUser.id}/grant-points`, {
+          method: "POST",
+          body: JSON.stringify({ amount })
+        });
+        document.getElementById("detailGrantPoints").value = "";
+        toast(data.message || "积分已调整");
+        openUserDetail(selectedUser.id).catch((error) => console.error(error));
+      } catch (error) {
+        toast(error.message || "操作失败");
+      }
+    });
+
+    on("grantVipBtn", "click", async () => {
+      if (!selectedUser) return;
+      const days = Number(document.getElementById("detailGrantVipDays").value);
+      if (!Number.isInteger(days) || days < 1) {
+        toast("请输入至少 1 天");
+        return;
+      }
+      if (!window.confirm(`确定要给 ${selectedUser.email} 赠送 ${days} 天 VIP 吗？`)) {
+        return;
+      }
+      try {
+        const data = await requestJson(`${usersApiUrl}/${selectedUser.id}/grant-vip`, {
+          method: "POST",
+          body: JSON.stringify({ days })
+        });
+        document.getElementById("detailGrantVipDays").value = "";
+        toast(data.message || "VIP 已赠送");
+        openUserDetail(selectedUser.id).catch((error) => console.error(error));
+      } catch (error) {
+        toast(error.message || "操作失败");
       }
     });
 

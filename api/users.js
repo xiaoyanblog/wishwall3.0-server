@@ -46,10 +46,16 @@ module.exports = async function handler(req, res) {
     return deleteUser(res, itemMatch[1]);
   }
 
-  const actionMatch = pathname.match(/^\/api\/users\/([0-9a-fA-F-]{36})\/(reset-password|kick)$/);
+  const actionMatch = pathname.match(/^\/api\/users\/([0-9a-fA-F-]{36})\/(reset-password|kick|grant-points|grant-vip)$/);
   if (actionMatch && req.method === "POST") {
     if (actionMatch[2] === "reset-password") {
       return await resetUserPassword(req, res, actionMatch[1]);
+    }
+    if (actionMatch[2] === "grant-points") {
+      return await grantPoints(req, res, actionMatch[1]);
+    }
+    if (actionMatch[2] === "grant-vip") {
+      return await grantVip(req, res, actionMatch[1]);
     }
     return kickUser(res, actionMatch[1]);
   }
@@ -68,6 +74,8 @@ function mapUser(row) {
     lastLoginIp: row.last_login_ip || "",
     banned: Boolean(row.banned),
     role: row.role || "user",
+    points: row.points || 0,
+    vipUntil: row.vip_until || "",
     wishCount: row.wish_count ?? 0,
     createdAt: row.created_at
   };
@@ -90,7 +98,7 @@ function listUsers(res, params) {
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const rows = getDb()
     .prepare(
-      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.role, u.created_at,
+      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.role, u.points, u.vip_until, u.created_at,
               (SELECT COUNT(*) FROM wishes w WHERE w.user_id = u.id) AS wish_count
        FROM users u ${where} ORDER BY u.created_at DESC LIMIT 500`
     )
@@ -103,7 +111,7 @@ function userDetail(res, userId) {
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.role, u.created_at,
+      `SELECT u.id, u.email, u.nickname, u.recovery_email, u.register_ip, u.last_login_at, u.last_login_ip, u.banned, u.role, u.points, u.vip_until, u.created_at,
               (SELECT COUNT(*) FROM wishes w WHERE w.user_id = u.id) AS wish_count
        FROM users u WHERE u.id = ?`
     )
@@ -208,6 +216,52 @@ async function resetUserPassword(req, res, userId) {
   db.prepare("DELETE FROM user_sessions WHERE user_id = ?").run(userId);
   logAdminAction("重置用户密码", userLabel(db, userId));
   return res.status(200).json({ ok: true, message: "密码已重置，该用户需要用新密码重新登录" });
+}
+
+async function grantPoints(req, res, userId) {
+  const body = await readJson(req);
+  const amount = Number(body.amount);
+  if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100000) {
+    return res.status(400).json({ error: "积分数量要是非零整数（正数赠送、负数扣减），单次不超过 100000" });
+  }
+  const db = getDb();
+  const user = db.prepare("SELECT id, email, points FROM users WHERE id = ?").get(userId);
+  if (!user) {
+    return res.status(404).json({ error: "用户不存在" });
+  }
+  const next = Math.max(0, (user.points || 0) + amount);
+  const applied = next - (user.points || 0);
+  const nowIso = new Date().toISOString();
+  db.prepare("UPDATE users SET points = ? WHERE id = ?").run(next, userId);
+  db.prepare("INSERT INTO point_logs (user_id, delta, reason, created_at) VALUES (?, ?, ?, ?)").run(userId, applied, "管理员赠送", nowIso);
+  const { createNotification } = require("../lib/notify");
+  if (applied > 0) {
+    createNotification(db, userId, "收到积分赠送", `管理员赠送了你 ${applied} 积分，你现在的积分是 ${next}。`);
+  } else if (applied < 0) {
+    createNotification(db, userId, "积分调整", `管理员扣减了你 ${-applied} 积分，你现在的积分是 ${next}。`);
+  }
+  logAdminAction("赠送积分", `${user.email} · ${applied > 0 ? "+" : ""}${applied} 分，余额 ${next}`);
+  return res.status(200).json({ ok: true, points: next, message: `已调整积分，当前 ${next}` });
+}
+
+async function grantVip(req, res, userId) {
+  const body = await readJson(req);
+  const days = Number(body.days);
+  if (!Number.isInteger(days) || days < 1 || days > 3650) {
+    return res.status(400).json({ error: "VIP 天数要是 1 到 3650 之间的整数" });
+  }
+  const db = getDb();
+  const user = db.prepare("SELECT id, email, vip_until FROM users WHERE id = ?").get(userId);
+  if (!user) {
+    return res.status(404).json({ error: "用户不存在" });
+  }
+  const { extendVip } = require("../lib/vip");
+  const newUntil = extendVip(user.vip_until, days);
+  db.prepare("UPDATE users SET vip_until = ? WHERE id = ?").run(newUntil, userId);
+  const { createNotification } = require("../lib/notify");
+  createNotification(db, userId, "收到 VIP 赠送", `管理员赠送了你 ${days} 天 VIP，VIP 到期时间 ${new Date(newUntil).toLocaleDateString("zh-CN")}。`);
+  logAdminAction("赠送VIP", `${user.email} · ${days} 天，到期 ${newUntil.slice(0, 10)}`);
+  return res.status(200).json({ ok: true, vipUntil: newUntil, message: `已赠送 ${days} 天 VIP` });
 }
 
 function kickUser(res, userId) {

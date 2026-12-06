@@ -171,6 +171,29 @@ async function main() {
     .prepare("SELECT id, content, done_image FROM wishes WHERE done_image IS NOT NULL AND done_image != ''")
     .all();
   const map = loadMap();
+
+  // Official-upload pass: wishes whose photo is still a local
+  // server file (/api/img-file/...) get synced to the ImgHub and
+  // their link swapped; the local copy is then removed.
+  const localWishes = db
+    .prepare("SELECT id, done_image FROM wishes WHERE done_image LIKE '/api/img-file/%'")
+    .all();
+  for (const wish of localWishes) {
+    const name = path.basename(wish.done_image);
+    const filePath = path.join(path.dirname(DB_PATH), "uploads", name);
+    try {
+      const buffer = fs.readFileSync(filePath);
+      const ext = name.split(".").pop();
+      const contentType = { png: "image/png", jpg: "image/jpeg", gif: "image/gif", webp: "image/webp" }[ext] || "application/octet-stream";
+      const src = await uploadToImgHub(buffer, name, contentType, authCode);
+      db.prepare("UPDATE wishes SET done_image = ? WHERE id = ?").run(src, wish.id);
+      fs.unlinkSync(filePath);
+      log(`wish ${wish.id}: local upload synced to official host`);
+    } catch (error) {
+      log(`wish ${wish.id}: local upload sync failed (${error.message}); will retry next run`);
+    }
+  }
+
   let mirrored = 0;
   let swapped = 0;
   let checked = 0;

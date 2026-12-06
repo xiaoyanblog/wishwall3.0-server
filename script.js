@@ -463,16 +463,9 @@
   function initColorPicker() {
     document.querySelectorAll(".wish-color-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
-        if (dot.dataset.vip === "1" && !userIsVip) {
-          const hint = document.getElementById("vipColorHint");
-          if (hint) {
-            hint.hidden = false;
-          }
-          return;
-        }
         const hint = document.getElementById("vipColorHint");
         if (hint) {
-          hint.hidden = true;
+          hint.hidden = !(dot.dataset.vip === "1" && !userIsVip);
         }
         document.querySelectorAll(".wish-color-dot").forEach((item) => item.classList.remove("active"));
         dot.classList.add("active");
@@ -530,6 +523,70 @@
         imageInput.value = "";
         helpPanel.hidden = true;
         helpBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    const thirdBtn = document.getElementById("imgSourceThirdBtn");
+    const officialBtn = document.getElementById("imgSourceOfficialBtn");
+    const thirdWrap = document.getElementById("imgThirdWrap");
+    const officialWrap = document.getElementById("imgOfficialWrap");
+    const fileInput = document.getElementById("wishImageFile");
+    const uploadStatus = document.getElementById("officialUploadStatus");
+
+    function setImageSource(source) {
+      imageSource = source;
+      thirdBtn.classList.toggle("active", source === "third");
+      officialBtn.classList.toggle("active", source === "official");
+      thirdWrap.hidden = source !== "third";
+      officialWrap.hidden = source !== "official";
+      applyOfficialState();
+    }
+    thirdBtn.addEventListener("click", () => setImageSource("third"));
+    officialBtn.addEventListener("click", () => setImageSource("official"));
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      officialImageUrl = "";
+      if (!file) {
+        return;
+      }
+      if (!userIsVip) {
+        toast("官方图床上传是 VIP 专属功能");
+        fileInput.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast("图片要在 5MB 以内");
+        fileInput.value = "";
+        return;
+      }
+      officialUploading = true;
+      uploadStatus.textContent = "上传中...";
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const token = window.localStorage.getItem("wishwall_user_token") || "";
+        const response = await fetch("./api/upload-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ dataUrl })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || "上传失败");
+        }
+        officialImageUrl = data.url || "";
+        uploadStatus.textContent = data.source === "official" ? "已上传到官方图床 ✓" : "已保存到本站，稍后自动同步到官方图床 ✓";
+      } catch (error) {
+        uploadStatus.textContent = "";
+        toast(error.message || "上传失败");
+        fileInput.value = "";
+      } finally {
+        officialUploading = false;
       }
     });
 
@@ -617,14 +674,45 @@
     const imageToggle = document.getElementById("wishImageToggle");
     const imageInput = document.getElementById("wishImageUrl");
     const content = contentInput.value.trim();
-    const doneImage = imageToggle.checked ? safeImageUrl(imageInput.value) : "";
+    const fileInput = document.getElementById("wishImageFile");
+    let doneImage = "";
+    if (imageToggle.checked) {
+      if (imageSource === "official") {
+        if (officialUploading) {
+          toast("照片还在上传中，请稍等");
+          return;
+        }
+        if (fileInput && fileInput.files && fileInput.files.length && !officialImageUrl) {
+          toast("照片还没上传完成，请重新选择照片");
+          return;
+        }
+        doneImage = officialImageUrl;
+      } else {
+        doneImage = safeImageUrl(imageInput.value);
+      }
+    }
 
     if (!content) {
       toast("写点什么吧");
       return;
     }
 
-    if (imageToggle.checked && imageInput.value.trim() && !doneImage) {
+    if (["gold", "violet", "mint"].includes(selectedColor) && !userIsVip) {
+      if (window.localStorage.getItem("wishwall_user_token")) {
+        toast("这个颜色是 VIP 专属颜色，正在带你去积分中心兑换 VIP...");
+        window.setTimeout(() => {
+          window.location.href = "./points.html";
+        }, 900);
+      } else {
+        toast("这个颜色是 VIP 专属颜色，请先登录并开通 VIP，正在带你去登录...");
+        window.setTimeout(() => {
+          window.location.href = "./login.html";
+        }, 900);
+      }
+      return;
+    }
+
+    if (imageToggle.checked && imageSource === "third" && imageInput.value.trim() && !doneImage) {
       toast("图片地址需要是 https 链接");
       return;
     }
@@ -686,6 +774,11 @@
       contentInput.value = "";
       imageToggle.checked = false;
       imageInput.value = "";
+      officialImageUrl = "";
+      if (fileInput) {
+        fileInput.value = "";
+      }
+      document.getElementById("officialUploadStatus").textContent = "";
       document.getElementById("wishImageField").hidden = true;
       document.getElementById("wishImageHelp").hidden = true;
       updateCharCounter();
@@ -958,11 +1051,15 @@
 
   let safeBrowsingOn = false;
   let userIsVip = false;
+  let imageSource = "third";
+  let officialImageUrl = "";
+  let officialUploading = false;
 
   async function loadSafeBrowsing() {
     const token = window.localStorage.getItem("wishwall_user_token");
     if (!token) {
       applyVipColorLocks();
+      applyOfficialState();
       return;
     }
     try {
@@ -977,6 +1074,21 @@
       userIsVip = false;
     }
     applyVipColorLocks();
+    applyOfficialState();
+  }
+
+  function applyOfficialState() {
+    const fileInput = document.getElementById("wishImageFile");
+    const status = document.getElementById("officialUploadStatus");
+    if (!fileInput || !status) {
+      return;
+    }
+    fileInput.disabled = !userIsVip;
+    if (!userIsVip && !officialImageUrl) {
+      status.textContent = "官方图床上传是 VIP 专属功能，开通 VIP 后可用。";
+    } else if (userIsVip && !officialImageUrl && !officialUploading) {
+      status.textContent = "";
+    }
   }
 
   function applyVipColorLocks() {

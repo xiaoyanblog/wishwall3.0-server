@@ -45,6 +45,37 @@
     return "Love";
   }
 
+  async function loadNotifications() {
+    var response = await fetch("./api/notifications", { headers: headers });
+    if (!response.ok) {
+      return;
+    }
+    var data = await response.json();
+    var list = document.getElementById("notifyList");
+    var empty = document.getElementById("notifyEmpty");
+    var badge = document.getElementById("notifyBadge");
+    list.innerHTML = "";
+    var items = data.items || [];
+    empty.hidden = items.length > 0;
+    badge.hidden = !data.unread;
+    badge.textContent = data.unread || "";
+    items.forEach(function (item) {
+      var wrap = document.createElement("div");
+      wrap.className = "notify-item" + (item.read ? "" : " unread");
+      var title = document.createElement("strong");
+      title.textContent = item.title;
+      var body = document.createElement("p");
+      body.className = "account-note";
+      body.textContent = item.body;
+      var time = document.createElement("time");
+      time.textContent = new Date(item.createdAt).toLocaleString();
+      wrap.appendChild(title);
+      wrap.appendChild(body);
+      wrap.appendChild(time);
+      list.appendChild(wrap);
+    });
+  }
+
   async function loadMe() {
     var response = await fetch("./api/auth/me", { headers: headers });
     if (response.status === 401) { logout(true); return null; }
@@ -90,9 +121,19 @@
       okEl.textContent = "资料已保存";
       okEl.hidden = false;
       loadMe().catch((error) => console.error(error));
+      loadNotifications().catch((error) => console.error(error));
     } catch (error) {
       errorEl2.textContent = error.message;
       errorEl2.hidden = false;
+    }
+  });
+
+  document.getElementById("notifyReadAllBtn").addEventListener("click", async function () {
+    try {
+      await postJson("./api/notifications", "POST", { action: "read-all" });
+      loadNotifications().catch((error) => console.error(error));
+    } catch (error) {
+      console.error(error);
     }
   });
 
