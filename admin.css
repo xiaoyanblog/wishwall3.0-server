@@ -1043,7 +1043,10 @@ label {
   .admin-shell.admin-layout {
     display: block;
     width: min(100% - 20px, 1180px);
-    padding: 10px 0 calc(104px + env(safe-area-inset-bottom));
+    /* Bottom padding must exceed the fixed bottom menu's height
+       (3 rows of 44px buttons + gaps + padding + its 10px offset,
+       ~172px) or the bar covers the end of the page content. */
+    padding: 10px 0 calc(188px + env(safe-area-inset-bottom));
   }
 
   .admin-sidebar {
