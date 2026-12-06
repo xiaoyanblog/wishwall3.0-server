@@ -1003,10 +1003,6 @@ button {
   gap: 8px;
 }
 
-#imgOfficialWrap .wish-image-help-text {
-  flex: 1 1 100%;
-}
-
 .wish-image-field[hidden] {
   display: none;
 }
@@ -1014,7 +1010,6 @@ button {
 .wish-image-field .wish-input-image {
   flex: 1 1 auto;
   min-width: 0;
-  width: 100%;
 }
 
 .wish-image-help-btn {
@@ -1673,7 +1668,7 @@ button {
 .img-source-switch {
   display: inline-flex;
   gap: 6px;
-  flex: none;
+  flex: 1 1 100%;
 }
 
 .img-source-btn {

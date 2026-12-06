@@ -68,7 +68,12 @@
         <span id="imgOfficialWrap" hidden>
           <input type="file" id="wishImageFile" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="选择要上传的照片">
           <span class="wish-image-status" id="officialUploadStatus"></span>
-          <span class="wish-image-help-text">官方图床的好处：照片先保存在本站服务器、随后自动同步到官方图床，存储更稳定，不会被第三方图床删图或加防盗链，打开也更快。上传是 VIP 专属功能（5MB 以内）。</span>
+          <button type="button" class="wish-image-help-btn" id="officialImageHelpBtn" aria-label="官方图床说明" aria-expanded="false">?</button>
+          <span class="wish-image-help" id="officialImageHelp" hidden>
+            <strong class="wish-image-help-title">官方图床有什么好处？</strong>
+            <span class="wish-image-help-text">照片先保存在本站服务器、随后自动同步到官方图床，存储更稳定，不会被第三方图床删图或加防盗链，打开也更快；配合「安全浏览」也更保护隐私。</span>
+            <span class="wish-image-help-text">上传是 VIP 专属功能，支持 PNG / JPG / GIF / WebP，大小 5MB 以内。</span>
+          </span>
         </span>
       </span>
       <div class="wish-colors" id="wishColorPicker" aria-label="颜色">

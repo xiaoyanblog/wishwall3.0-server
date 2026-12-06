@@ -612,10 +612,26 @@
       event.stopPropagation();
     });
 
+    const officialHelpBtn = document.getElementById("officialImageHelpBtn");
+    const officialHelpPanel = document.getElementById("officialImageHelp");
+    officialHelpBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willShow = officialHelpPanel.hidden;
+      officialHelpPanel.hidden = !willShow;
+      officialHelpBtn.setAttribute("aria-expanded", String(willShow));
+    });
+    officialHelpPanel.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
     document.addEventListener("click", (event) => {
       if (!helpPanel.hidden && !imageField.contains(event.target)) {
         helpPanel.hidden = true;
         helpBtn.setAttribute("aria-expanded", "false");
+      }
+      if (!officialHelpPanel.hidden && !imageField.contains(event.target)) {
+        officialHelpPanel.hidden = true;
+        officialHelpBtn.setAttribute("aria-expanded", "false");
       }
     });
 
